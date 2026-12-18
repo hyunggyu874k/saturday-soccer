@@ -1,0 +1,10 @@
+{
+  "name": "saturday-soccer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "매주 토요일 축구교제 출석 체크·포지션·경기 앨범 관리 웹앱",
+  "scripts": {
+    "dev": "npx --yes serve . -l 4173",
+    "start": "npx --yes serve . -l 4173"
+  }
+}

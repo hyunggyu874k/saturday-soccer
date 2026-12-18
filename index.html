@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>토요 축구교제</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23236b3f'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23ffffff'/%3E%3Cpath d='M32 15l6 5-2 7h-8l-2-7z' fill='%23184e2d'/%3E%3Cpath d='M17 29l6 4-2 7-6-1zM47 29l-6 4 2 7 6-1zM26 44l1 5h10l1-5-6-3z' fill='%23184e2d'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f8f4;
+    --surface: #ffffff;
+    --surface-soft: #eef3ea;
+    --ink: #1b261d;
+    --ink-sub: #5c6b5e;
+    --line: #dde5d8;
+    --pitch: #236b3f;
+    --pitch-dark: #184e2d;
+    --pitch-soft: #e3f1e7;
+    --warm: #d98a2b;
+    --warm-soft: #fdf3e3;
+    --sky: #2f7d9c;
+    --sky-soft: #e6f3f8;
+    --danger: #c64b4b;
+    --shadow: 0 6px 20px rgba(24, 52, 33, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111713;
+      --surface: #1a221c;
+      --surface-soft: #232d25;
+      --ink: #eef3ee;
+      --ink-sub: #9eb0a1;
+      --line: #2c382f;
+      --pitch: #48a86b;
+      --pitch-dark: #358a54;
+      --pitch-soft: #1d3324;
+      --warm: #e8a74c;
+      --warm-soft: #332818;
+      --sky: #5cb0d1;
+      --sky-soft: #1a2d35;
+      --danger: #e26d6d;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .app {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 14px 16px calc(92px + env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(135deg, var(--pitch) 0%, var(--pitch-dark) 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -24px; top: -24px;
+    width: 110px; height: 110px;
+    border: 2px solid rgba(255,255,255,0.14);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .hero-title {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 22px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .hero-sub {
+    font-size: 13px;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+  .role-pill {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .hero-stat {
+    background: rgba(255,255,255,0.13);
+    border-radius: 12px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .hero-stat-num {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .hero-stat-label {
+    font-size: 11px;
+    opacity: 0.88;
+  }
+
+  /* Nav Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin: 14px 0;
+    background: var(--surface);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-sub);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 8px 2px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.25;
+  }
+  .tab-btn.active {
+    background: var(--pitch);
+    color: #fff;
+  }
+
+  /* Cards & Sections */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 680px) {
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 17px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--pitch-soft);
+    color: var(--pitch);
+  }
+  .badge.warm { background: var(--warm-soft); color: var(--warm); }
+  .badge.sky { background: var(--sky-soft); color: var(--sky); }
+
+  /* Notice & Verse */
+  .notice-row {
+    display: flex;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 14px;
+  }
+  .notice-row:last-child { border-bottom: none; }
+  .notice-k {
+    min-width: 68px;
+    color: var(--ink-sub);
+    font-weight: 600;
+  }
+  .warm-box {
+    background: var(--warm-soft);
+    border-left: 3px solid var(--warm);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+
+  /* Quick RSVP */
+  .rsvp-select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .rsvp-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 8px;
+    border-radius: 11px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn.primary { background: var(--pitch); color: #fff; border-color: var(--pitch); }
+  .btn.warm { background: var(--warm); color: #fff; border-color: var(--warm); }
+  .btn.outline { background: transparent; }
+  .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+  /* Cheers */
+  .cheer-item {
+    padding: 9px 11px;
+    background: var(--surface-soft);
+    border-radius: 11px;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+  }
+  .cheer-meta {
+    font-size: 11.5px;
+    color: var(--ink-sub);
+    margin-bottom: 2px;
+  }
+  .input-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  /* Member & Stamp rows */
+  .member-card {
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    border-radius: 13px;
+    padding: 11px 12px;
+    margin-bottom: 9px;
+  }
+  .member-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .member-name {
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .stamp-bar {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .stamp {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    background: var(--surface);
+  }
+  .stamp.on {
+    border-style: solid;
+    border-color: var(--pitch);
+    background: var(--pitch-soft);
+  }
+
+  /* Position bar */
+  .pos-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .pos-box {
+    background: var(--surface-soft);
+    border-radius: 11px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .pos-count {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--pitch);
+  }
+  .pos-label { font-size: 11.5px; color: var(--ink-sub); }
+
+  /* Benefit tiers */
+  .tier-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    margin-bottom: 8px;
+  }
+  .tier-title { font-weight: 700; font-size: 14px; }
+  .tier-desc { font-size: 12.5px; color: var(--ink-sub); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #1b261d;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 99;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .muted { color: var(--ink-sub); font-size: 13px; }
+  .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-sub); margin: 8px 0 4px; }
+  textarea.input { min-height: 64px; resize: vertical; }
+
+  /* Album Gallery & Video & Reviews */
+  .album-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+  }
+  .album-pill {
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .album-pill.active {
+    background: var(--pitch);
+    color: #fff;
+    border-color: var(--pitch);
+  }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (min-width: 560px) {
+    .photo-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .photo-item {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    aspect-ratio: 4 / 3;
+    cursor: pointer;
+  }
+  .photo-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-cap {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.68));
+    color: #fff;
+    font-size: 11px;
+    padding: 12px 7px 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .video-card {
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+  .video-card video {
+    width: 100%;
+    max-height: 260px;
+    border-radius: 9px;
+    background: #000;
+    display: block;
+  }
+  .upload-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--pitch-soft);
+    color: var(--pitch);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--line);
+  }
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    z-index: 120;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 100%;
+    max-height: 75vh;
+    border-radius: 12px;
+  }
+  .lightbox-cap {
+    color: #fff;
+    margin-top: 10px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .name-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--pitch-soft);
+    color: var(--pitch);
+  }
+  .name-chip.maybe {
+    background: var(--warm-soft);
+    color: var(--warm);
+  }
+  .name-chip.no {
+    background: var(--surface-soft);
+    color: var(--ink-sub);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1 class="hero-title">⚽ 토요 축구교제</h1>
+        <div class="hero-sub" id="hero-sub">매주 토요일 10:00 · 함께 뛰고 따뜻하게 나누는 시간</div>
+      </div>
+      <button class="role-pill" id="role-toggle" type="button">멤버 모드</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="stat-going">0명</div>
+        <div class="hero-stat-label">이번 주 참석</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="stat-regular">0명</div>
+        <div class="hero-stat-label">3주+ 연속출석</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="stat-balance">19,101원</div>
+        <div class="hero-stat-label">모임 회비 잔액</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="week" type="button">🏟️<br>이번 주</button>
+    <button class="tab-btn" data-tab="album" type="button">📸<br>경기 앨범</button>
+    <button class="tab-btn" data-tab="benefit" type="button">🏅<br>출석·혜택</button>
+    <button class="tab-btn" data-tab="members" type="button">👥<br>포지션</button>
+    <button class="tab-btn" data-tab="staff" type="button">🛡️<br>스태프</button>
+  </nav>
+
+  <!-- TAB 1: 이번 주 공지 & 참석 -->
+  <section class="panel active" id="panel-week">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">📢 이번 주 모임 공지</h2>
+          <span class="badge" id="notice-date-badge">12/12(토)</span>
+        </div>
+        <div class="notice-row"><span class="notice-k">시간</span><span id="n-time"></span></div>
+        <div class="notice-row"><span class="notice-k">장소</span><span id="n-place"></span></div>
+        <div class="notice-row"><span class="notice-k">준비물</span><span id="n-gear"></span></div>
+        <div class="notice-row"><span class="notice-k">스태프</span><span id="n-staff"></span></div>
+        <div class="warm-box" id="n-warm"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">✋ 내 참석 체크</h2>
+          <span class="badge warm">1초 신청</span>
+        </div>
+        <select class="rsvp-select" id="rsvp-member"></select>
+        <div class="rsvp-btns">
+          <button class="btn primary" id="btn-go" type="button">⚽ 참석해요</button>
+          <button class="btn" id="btn-maybe" type="button">🤔 미정이에요</button>
+          <button class="btn outline" id="btn-no" type="button">🙏 다음 주에</button>
+        </div>
+        <div class="muted" id="rsvp-status-msg" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">👥 이번 주 참석 현황</h2>
+        <span class="badge" id="rsvp-summary-badge">확정 0명 · 미정 0명</span>
+      </div>
+      <div class="muted" style="font-weight:600;">⚽ 참석 확정 (<span id="going-count">0</span>명)</div>
+      <div class="chip-list" id="going-names"></div>
+      <div class="muted" style="font-weight:600;margin-top:10px;">🤔 미정 (<span id="maybe-count">0</span>명)</div>
+      <div class="chip-list" id="maybe-names"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">☕ 따뜻한 한마디 · 기도제목</h2>
+        <span class="badge sky" id="cheer-count">0개</span>
+      </div>
+      <div id="cheer-list"></div>
+      <div class="input-row">
+        <input class="input" id="cheer-input" type="text" placeholder="따뜻한 인사, 간식 소식, 기도제목을 남겨 보세요">
+        <button class="btn primary" id="cheer-add" type="button">올리기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 경기 사진·영상 앨범 & 후기 -->
+  <section class="panel" id="panel-album">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">📸 경기별 사진 · 영상 앨범</h2>
+        <button class="btn small warm" id="new-album-toggle" type="button">+ 새 경기</button>
+      </div>
+      <div id="new-album-box" style="display:none;margin-bottom:10px;">
+        <div class="input-row" style="margin-top:0;">
+          <input class="input" id="new-album-title" placeholder="예: 12/12(토) 추위 녹인 풋살">
+          <button class="btn primary" id="create-album-btn" type="button">만들기</button>
+        </div>
+      </div>
+      <div class="album-pills" id="album-pills"></div>
+      <div id="album-header-info" class="muted" style="margin-bottom:8px;"></div>
+
+      <div class="upload-bar">
+        <label class="file-label">
+          📷 사진 올리기
+          <input id="photo-upload" type="file" accept="image/*" multiple style="display:none;">
+        </label>
+        <label class="file-label">
+          🎬 짧은 영상 올리기 (1.5MB 이하)
+          <input id="video-upload" type="file" accept="video/*" style="display:none;">
+        </label>
+        <button class="btn small" id="album-like-btn" type="button">❤️ 좋아요 0</button>
+      </div>
+
+      <div class="input-row">
+        <input class="input" id="video-link-input" type="url" placeholder="긴 영상은 유튜브/구글포토 링크를 붙여넣어 주세요">
+        <button class="btn" id="video-link-add" type="button">영상 링크</button>
+      </div>
+
+      <div id="album-photos" class="photo-grid"></div>
+      <div id="album-videos"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">💬 이 경기 후기 · 감사 나눔</h2>
+        <span class="badge sky" id="review-count">0개</span>
+      </div>
+      <div id="album-reviews"></div>
+      <div class="input-row">
+        <input class="input" id="review-input" type="text" placeholder="오늘 경기 어땠나요? 따뜻한 후기를 남겨 주세요">
+        <button class="btn primary" id="review-add" type="button">후기 등록</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 출석 기록 & 동기부여 베네핏 -->
+  <section class="panel" id="panel-benefit">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">🎁 정기 참여 베네핏 기준</h2>
+        <span class="badge warm">동기부여</span>
+      </div>
+      <div class="tier-row">
+        <div>
+          <div class="tier-title">🌱 3주 연속 출석 · 단골 패스</div>
+          <div class="tier-desc">따뜻한 음료·간식 우선 챙김 + 팀 조끼·포지션 우선 선택</div>
+        </div>
+        <span class="badge">3연속</span>
+      </div>
+      <div class="tier-row">
+        <div>
+          <div class="tier-title">🔥 월 3회 이상 · 이달의 페이스메이커</div>
+          <div class="tier-desc">해당 월 마지막 주 간식 타임 주인공 소개 + 회비 1회 면제권</div>
+        </div>
+        <span class="badge warm">월 3회+</span>
+      </div>
+      <div class="tier-row">
+        <div>
+          <div class="tier-title">👑 누적 10회 · 축구교제 레전드</div>
+          <div class="tier-desc">기념 스포츠 양말/타월 증정 + 다음 분기 웰컴 스태프 추천</div>
+        </div>
+        <span class="badge sky">누적 10회</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">📋 멤버별 출석 스탬프 (최근 10회)</h2>
+        <span class="muted">별★은 베네핏 대상</span>
+      </div>
+      <div id="attendance-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 포지션 & 따뜻한 멤버 소개 -->
+  <section class="panel" id="panel-members">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">🧭 이번 주 참석자 포지션 밸런스</h2>
+        <span class="badge" id="pos-total">총 0명</span>
+      </div>
+      <div class="pos-grid" id="pos-grid"></div>
+      <div class="muted">처음 오신 분이나 초보자도 편하게 뛸 수 있도록, 스태프가 경기마다 고르게 팀을 나눠 드려요.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">🤝 함께 뛰는 멤버들</h2>
+        <span class="badge sky" id="member-total">0명</span>
+      </div>
+      <div id="member-directory"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 스태프 권한 & 관리 -->
+  <section class="panel" id="panel-staff">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">🛡️ 스태프 역할 & 권한</h2>
+        <span class="badge warm">책임 분담</span>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">한 사람에게 부담이 몰리지 않도록 공지·출석·회비·따뜻한 환대를 나눠 맡습니다.</div>
+      <div id="staff-roles"></div>
+    </div>
+
+    <div class="card" id="staff-admin-card">
+      <div class="card-head">
+        <h2 class="card-title">✏️ 스태프 운영 도구</h2>
+        <span class="badge" id="staff-lock-badge">스태프 전용</span>
+      </div>
+      <div id="staff-locked-msg" class="warm-box" style="display:none;">
+        오른쪽 위 <strong>[멤버 모드]</strong> 버튼을 눌러 <strong>[스태프 모드]</strong>로 전환하면 공지 수정, 현장 출석 확정, 새 멤버 등록을 바로 할 수 있어요.
+      </div>
+      <div id="staff-controls">
+        <label class="field-label">모임 날짜 · 시간</label>
+        <div class="input-row" style="margin-top:0;">
+          <input class="input" id="edit-date" placeholder="예: 12/12(토)">
+          <input class="input" id="edit-time" placeholder="예: 10:00 ~ 13:00">
+        </div>
+        <label class="field-label">장소</label>
+        <input class="input" id="edit-place" style="width:100%;">
+        <label class="field-label">준비물</label>
+        <input class="input" id="edit-gear" style="width:100%;">
+        <label class="field-label">따뜻한 나눔 한 마디</label>
+        <textarea class="input" id="edit-warm" style="width:100%;"></textarea>
+        <label class="field-label">현재 모임 회비 잔액 (원)</label>
+        <div class="input-row" style="margin-top:0;">
+          <input class="input" id="edit-balance" type="number">
+          <button class="btn primary" id="save-notice" type="button">공지 저장</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;">
+        <div class="card-title" style="font-size:15px;margin-bottom:8px;">✅ 오늘 현장 출석 확정 (+1회 누적)</div>
+        <div id="staff-checkin-list"></div>
+
+        <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;">
+        <div class="card-title" style="font-size:15px;margin-bottom:8px;">➕ 새 멤버 · 새가족 추가</div>
+        <div class="input-row">
+          <input class="input" id="new-name" placeholder="이름">
+          <select class="input" id="new-pos" style="max-width:110px;">
+            <option value="올라운드">올라운드</option>
+            <option value="FW">FW (공격)</option>
+            <option value="MF">MF (미드)</option>
+            <option value="DF">DF (수비)</option>
+            <option value="GK">GK (키퍼)</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <input class="input" id="new-note" placeholder="한 줄 소개 (예: 새가족, 편하게 뛰고 싶어요)">
+          <button class="btn warm" id="add-member-btn" type="button">등록</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox">
+  <img id="lightbox-img" alt="경기 사진 크게 보기">
+  <div class="lightbox-cap" id="lightbox-cap"></div>
+  <button class="btn small" id="lightbox-close" type="button" style="margin-top:12px;">닫기</button>
+</div>
+
+<script>
+(function() {
+  const DEFAULT_NOTICE = {
+    dateLabel: "12/19(토)",
+    time: "오전 10:00 ~ 13:00",
+    place: "○○구 구민운동장 (9:50 집결)",
+    gear: "풋살화/운동화, 물, 따뜻한 겉옷",
+    warmMsg: "오늘 기온이 1도 안팎으로 쌀쌀합니다. 승부보다 서로의 안부를 묻고, 다치지 않게 웃으며 뛰는 교제 시간이 되길 소망해요 🙏",
+    balance: 19101
+  };
+
+  const DEFAULT_MEMBERS = [
+    { id: "m1", name: "김민수", role: "스태프", pos: "올라운드", status: "going", total: 12, streak: 4, welcome: false, note: "스태프 · 총무" },
+    { id: "m2", name: "박지훈", role: "스태프", pos: "MF", status: "going", total: 9, streak: 3, welcome: false, note: "스태프 · 진행" },
+    { id: "m3", name: "이서준", role: "멤버", pos: "FW", status: "going", total: 11, streak: 5, welcome: false, note: "" },
+    { id: "m4", name: "최도현", role: "멤버", pos: "DF", status: "going", total: 8, streak: 3, welcome: false, note: "" },
+    { id: "m5", name: "정우진", role: "멤버", pos: "MF", status: "going", total: 6, streak: 2, welcome: false, note: "" },
+    { id: "m6", name: "강현우", role: "멤버", pos: "DF", status: "going", total: 4, streak: 1, welcome: false, note: "" },
+    { id: "m7", name: "조성민", role: "멤버", pos: "FW", status: "going", total: 3, streak: 1, welcome: false, note: "" },
+    { id: "m8", name: "윤태호", role: "멤버", pos: "GK", status: "going", total: 2, streak: 1, welcome: false, note: "" },
+    { id: "m9", name: "장민재", role: "멤버", pos: "DF", status: "going", total: 5, streak: 2, welcome: false, note: "" },
+    { id: "m10", name: "임재현", role: "멤버", pos: "올라운드", status: "going", total: 1, streak: 1, welcome: true, note: "새가족 · 이번 주 처음 와요" },
+    { id: "m11", name: "한지우", role: "멤버", pos: "MF", status: "maybe", total: 7, streak: 0, welcome: false, note: "" },
+    { id: "m12", name: "오세훈", role: "멤버", pos: "DF", status: "maybe", total: 2, streak: 0, welcome: false, note: "" },
+    { id: "m13", name: "서준혁", role: "멤버", pos: "올라운드", status: "maybe", total: 1, streak: 0, welcome: false, note: "" },
+    { id: "m14", name: "신동현", role: "멤버", pos: "FW", status: "going", total: 10, streak: 3, welcome: false, note: "" },
+    { id: "m15", name: "권유준", role: "멤버", pos: "MF", status: "going", total: 3, streak: 1, welcome: false, note: "" },
+    { id: "m16", name: "황시우", role: "멤버", pos: "DF", status: "no", total: 5, streak: 0, welcome: false, note: "" },
+    { id: "m17", name: "안도윤", role: "멤버", pos: "DF", status: "going", total: 2, streak: 1, welcome: false, note: "" },
+    { id: "m18", name: "송현준", role: "멤버", pos: "GK", status: "no", total: 3, streak: 0, welcome: false, note: "" },
+    { id: "m19", name: "배지호", role: "멤버", pos: "올라운드", status: "going", total: 1, streak: 1, welcome: false, note: "" },
+    { id: "m20", name: "남윤서", role: "멤버", pos: "올라운드", status: "going", total: 1, streak: 1, welcome: true, note: "새가족 · 다음 주도 함께해요" }
+  ];
+
+  const DEFAULT_CHEERS = [
+    { id: "c1", author: "김민수", time: "오늘 07:50", text: "오늘 날씨가 추우니 꼭 겉옷 두둑이 챙겨 오세요! 따뜻한 보온병 물도 준비합니다 ☕" },
+    { id: "c2", author: "이서준", time: "어제", text: "회비 잔액 19,101원 확인했고, 오늘 간식도 넉넉히 준비하겠습니다 😊" }
+  ];
+
+  const STAFF_PERMS = [
+    { role: "스태프 · 총무", holder: "김민수", perms: "공지 발행 · 현장 출석 확정 · 새 멤버 추가" },
+    { role: "스태프 · 진행", holder: "박지훈", perms: "공지 발행 · 현장 출석 확정 · 새 멤버 추가" }
+  ];
+
+  const KEY_NOTICE = "soccer:notice";
+  const KEY_MEMBERS_IDX = "soccer:members:idx";
+  const KEY_CHEERS_IDX = "soccer:cheers:idx";
+  const KEY_ALBUMS_IDX = "soccer:albums:idx";
+
+  const DEFAULT_ALBUMS = [
+    {
+      id: "a1",
+      title: "12/19(토) 오늘의 경기",
+      desc: "○○구 구민운동장 · 추운 날씨에도 함께 웃으며 뛴 시간",
+      likes: 4,
+      photos: [],
+      videos: [],
+      reviews: [
+        { id: "r1", author: "김민수", time: "예시 후기", text: "오늘 다들 몸 풀고 부상 없이 즐겁게 뛰었으면 좋겠습니다! 사진 많이 올려 주세요 📸" }
+      ]
+    },
+    {
+      id: "a2",
+      title: "12/12(토) 지난주 교제",
+      desc: "지난주 경기 하이라이트와 따뜻한 간식 타임 기록",
+      likes: 7,
+      photos: [],
+      videos: [],
+      reviews: [
+        { id: "r2", author: "이서준", time: "지난주", text: "새가족 분들도 금방 어울려서 너무 감사한 시간이었습니다!" },
+        { id: "r3", author: "박지훈", time: "지난주", text: "경기 후 마신 따뜻한 유자차가 최고였어요 ☕" }
+      ]
+    }
+  ];
+
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  function seedIfNeeded() {
+    if (!localStorage.getItem(KEY_NOTICE)) {
+      writeJSON(KEY_NOTICE, DEFAULT_NOTICE);
+    }
+    if (!localStorage.getItem(KEY_MEMBERS_IDX)) {
+      const ids = [];
+      DEFAULT_MEMBERS.forEach(m => {
+        ids.push(m.id);
+        writeJSON("soccer:member:" + m.id, m);
+      });
+      writeJSON(KEY_MEMBERS_IDX, ids);
+    }
+    if (!localStorage.getItem(KEY_CHEERS_IDX)) {
+      const ids = [];
+      DEFAULT_CHEERS.forEach(c => {
+        ids.push(c.id);
+        writeJSON("soccer:cheer:" + c.id, c);
+      });
+      writeJSON(KEY_CHEERS_IDX, ids);
+    }
+    if (!localStorage.getItem(KEY_ALBUMS_IDX)) {
+      const ids = [];
+      DEFAULT_ALBUMS.forEach(a => {
+        ids.push(a.id);
+        writeJSON("soccer:album:" + a.id, a);
+      });
+      writeJSON(KEY_ALBUMS_IDX, ids);
+    }
+  }
+
+  function getAlbums() {
+    const ids = readJSON(KEY_ALBUMS_IDX, []);
+    return ids.map(id => readJSON("soccer:album:" + id, null)).filter(Boolean);
+  }
+  function saveAlbum(a) {
+    writeJSON("soccer:album:" + a.id, a);
+  }
+
+  function getNotice() { return readJSON(KEY_NOTICE, DEFAULT_NOTICE); }
+  function getMembers() {
+    const ids = readJSON(KEY_MEMBERS_IDX, []);
+    return ids.map(id => readJSON("soccer:member:" + id, null)).filter(Boolean);
+  }
+  function saveMember(m) {
+    writeJSON("soccer:member:" + m.id, m);
+  }
+  function getCheers() {
+    const ids = readJSON(KEY_CHEERS_IDX, []);
+    return ids.map(id => readJSON("soccer:cheer:" + id, null)).filter(Boolean);
+  }
+
+  let isStaffMode = sessionStorage.getItem("soccer:staffMode") === "1";
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function render() {
+    const notice = getNotice();
+    const members = getMembers();
+    const cheers = getCheers();
+
+    const goingMembers = members.filter(m => m.status === "going");
+    const regularCount = members.filter(m => m.streak >= 3).length;
+
+    document.getElementById("stat-going").textContent = goingMembers.length + "명";
+    document.getElementById("stat-regular").textContent = regularCount + "명";
+    document.getElementById("stat-balance").textContent = Number(notice.balance || 0).toLocaleString() + "원";
+
+    const roleBtn = document.getElementById("role-toggle");
+    roleBtn.textContent = isStaffMode ? "🛡️ 스태프 모드" : "👤 멤버 모드";
+
+    // Notice
+    document.getElementById("notice-date-badge").textContent = notice.dateLabel;
+    document.getElementById("n-time").textContent = notice.time;
+    document.getElementById("n-place").textContent = notice.place;
+    document.getElementById("n-gear").textContent = notice.gear;
+    document.getElementById("n-staff").textContent = "김민수(총무) · 박지훈(진행)";
+    document.getElementById("n-warm").textContent = notice.warmMsg;
+
+    // RSVP select
+    const sel = document.getElementById("rsvp-member");
+    const prevSel = sel.value || sessionStorage.getItem("soccer:myId") || (members[0] && members[0].id);
+    sel.innerHTML = "";
+    members.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      const stLabel = m.status === "going" ? "참석" : (m.status === "maybe" ? "미정" : "불참");
+      opt.textContent = m.name + " (" + m.pos + " · " + stLabel + ")";
+      sel.appendChild(opt);
+    });
+    if (prevSel) sel.value = prevSel;
+    const curMember = members.find(m => m.id === sel.value);
+    if (curMember) {
+      const msgMap = { going: "이번 주 참석으로 체크되어 있어요 ⚽", maybe: "아직 미정이에요. 확정되면 눌러 주세요!", no: "이번 주는 쉬고 다음 주에 함께해요 🙏" };
+      document.getElementById("rsvp-status-msg").textContent = msgMap[curMember.status] || "";
+    }
+
+    // First page attendance summary
+    const maybeMembers = members.filter(m => m.status === "maybe");
+    document.getElementById("rsvp-summary-badge").textContent = "확정 " + goingMembers.length + "명 · 미정 " + maybeMembers.length + "명";
+    document.getElementById("going-count").textContent = goingMembers.length;
+    document.getElementById("maybe-count").textContent = maybeMembers.length;
+
+    const goingNamesEl = document.getElementById("going-names");
+    goingNamesEl.innerHTML = "";
+    if (goingMembers.length === 0) {
+      const em = document.createElement("span");
+      em.className = "muted";
+      em.textContent = "아직 확정된 멤버가 없어요.";
+      goingNamesEl.appendChild(em);
+    } else {
+      goingMembers.forEach(m => {
+        const chip = document.createElement("span");
+        chip.className = "name-chip";
+        chip.textContent = m.name + (m.welcome ? " 🌱" : "");
+        goingNamesEl.appendChild(chip);
+      });
+    }
+
+    const maybeNamesEl = document.getElementById("maybe-names");
+    maybeNamesEl.innerHTML = "";
+    if (maybeMembers.length === 0) {
+      const em = document.createElement("span");
+      em.className = "muted";
+      em.textContent = "없음";
+      maybeNamesEl.appendChild(em);
+    } else {
+      maybeMembers.forEach(m => {
+        const chip = document.createElement("span");
+        chip.className = "name-chip maybe";
+        chip.textContent = m.name;
+        maybeNamesEl.appendChild(chip);
+      });
+    }
+
+    // Cheers
+    document.getElementById("cheer-count").textContent = cheers.length + "개";
+    const cheerList = document.getElementById("cheer-list");
+    cheerList.innerHTML = "";
+    cheers.slice().reverse().forEach(c => {
+      const box = document.createElement("div");
+      box.className = "cheer-item";
+      const meta = document.createElement("div");
+      meta.className = "cheer-meta";
+      meta.textContent = c.author + " · " + c.time;
+      const body = document.createElement("div");
+      body.textContent = c.text;
+      box.appendChild(meta);
+      box.appendChild(body);
+      cheerList.appendChild(box);
+    });
+
+    // Attendance & Benefit
+    const attList = document.getElementById("attendance-list");
+    attList.innerHTML = "";
+    members.slice().sort((a, b) => b.total - a.total).forEach(m => {
+      const card = document.createElement("div");
+      card.className = "member-card";
+      const top = document.createElement("div");
+      top.className = "member-top";
+
+      const left = document.createElement("div");
+      left.className = "member-name";
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = m.name;
+      left.appendChild(nameSpan);
+
+      if (m.streak >= 3) {
+        const b = document.createElement("span");
+        b.className = "badge warm";
+        b.textContent = "★ " + m.streak + "주 연속";
+        left.appendChild(b);
+      }
+      if (m.total >= 10) {
+        const b2 = document.createElement("span");
+        b2.className = "badge sky";
+        b2.textContent = "👑 레전드";
+        left.appendChild(b2);
+      }
+
+      const right = document.createElement("span");
+      right.className = "muted";
+      right.textContent = "누적 " + m.total + "회";
+      top.appendChild(left);
+      top.appendChild(right);
+
+      const stamps = document.createElement("div");
+      stamps.className = "stamp-bar";
+      const filled = Math.min(10, m.total % 10 === 0 && m.total > 0 ? 10 : m.total % 10);
+      for (let i = 0; i < 10; i++) {
+        const s = document.createElement("span");
+        s.className = "stamp" + (i < filled ? " on" : "");
+        s.textContent = i < filled ? "⚽" : (i + 1);
+        stamps.appendChild(s);
+      }
+      card.appendChild(top);
+      card.appendChild(stamps);
+      attList.appendChild(card);
+    });
+
+    // Positions & Directory
+    const posMap = { FW: 0, MF: 0, DF: 0, GK: 0, "올라운드": 0 };
+    goingMembers.forEach(m => {
+      if (posMap[m.pos] !== undefined) posMap[m.pos]++;
+      else posMap["올라운드"]++;
+    });
+    document.getElementById("pos-total").textContent = "참석 " + goingMembers.length + "명";
+    const posGrid = document.getElementById("pos-grid");
+    posGrid.innerHTML = "";
+    [
+      ["FW 공격", posMap.FW],
+      ["MF 미드", posMap.MF],
+      ["DF 수비", posMap.DF],
+      ["GK · 올", posMap.GK + posMap["올라운드"]]
+    ].forEach(([label, cnt]) => {
+      const box = document.createElement("div");
+      box.className = "pos-box";
+      const n = document.createElement("div");
+      n.className = "pos-count";
+      n.textContent = cnt;
+      const l = document.createElement("div");
+      l.className = "pos-label";
+      l.textContent = label;
+      box.appendChild(n);
+      box.appendChild(l);
+      posGrid.appendChild(box);
+    });
+
+    document.getElementById("member-total").textContent = members.length + "명";
+    const dir = document.getElementById("member-directory");
+    dir.innerHTML = "";
+    members.forEach(m => {
+      const card = document.createElement("div");
+      card.className = "member-card";
+      const top = document.createElement("div");
+      top.className = "member-top";
+      const nm = document.createElement("div");
+      nm.className = "member-name";
+      nm.textContent = m.name + " ";
+      const posBadge = document.createElement("span");
+      posBadge.className = "badge";
+      posBadge.textContent = m.pos;
+      nm.appendChild(posBadge);
+      if (m.welcome) {
+        const wb = document.createElement("span");
+        wb.className = "badge warm";
+        wb.textContent = "🌱 새가족 환영";
+        nm.appendChild(wb);
+      }
+      const st = document.createElement("span");
+      st.className = "muted";
+      st.textContent = m.status === "going" ? "⚽ 참석" : (m.status === "maybe" ? "🤔 미정" : "🙏 불참");
+      top.appendChild(nm);
+      top.appendChild(st);
+
+      const note = document.createElement("div");
+      note.className = "muted";
+      note.style.marginTop = "4px";
+      note.textContent = (m.role !== "멤버" ? "[" + m.role + "] " : "") + (m.note || "");
+
+      card.appendChild(top);
+      card.appendChild(note);
+      dir.appendChild(card);
+    });
+
+    // Album tab
+    const albums = getAlbums();
+    let activeAlbumId = sessionStorage.getItem("soccer:albumId");
+    if (!albums.some(a => a.id === activeAlbumId) && albums.length > 0) {
+      activeAlbumId = albums[0].id;
+      sessionStorage.setItem("soccer:albumId", activeAlbumId);
+    }
+    const pillsEl = document.getElementById("album-pills");
+    pillsEl.innerHTML = "";
+    albums.forEach(a => {
+      const p = document.createElement("button");
+      p.type = "button";
+      p.className = "album-pill" + (a.id === activeAlbumId ? " active" : "");
+      p.textContent = a.title;
+      p.addEventListener("click", () => {
+        sessionStorage.setItem("soccer:albumId", a.id);
+        render();
+      });
+      pillsEl.appendChild(p);
+    });
+
+    const curAlbum = albums.find(a => a.id === activeAlbumId);
+    const photosEl = document.getElementById("album-photos");
+    const videosEl = document.getElementById("album-videos");
+    const reviewsEl = document.getElementById("album-reviews");
+    photosEl.innerHTML = "";
+    videosEl.innerHTML = "";
+    reviewsEl.innerHTML = "";
+
+    if (curAlbum) {
+      document.getElementById("album-header-info").textContent = curAlbum.desc || "경기 사진·영상을 올리고 후기를 나눠 보세요.";
+      document.getElementById("album-like-btn").textContent = "❤️ 좋아요 " + (curAlbum.likes || 0);
+
+      if (!curAlbum.photos || curAlbum.photos.length === 0) {
+        const emptyP = document.createElement("div");
+        emptyP.className = "muted";
+        emptyP.style.gridColumn = "1 / -1";
+        emptyP.style.padding = "10px 0";
+        emptyP.textContent = "아직 올라온 사진이 없어요. 위 [📷 사진 올리기]로 첫 사진을 남겨 보세요!";
+        photosEl.appendChild(emptyP);
+      } else {
+        curAlbum.photos.forEach(ph => {
+          const item = document.createElement("div");
+          item.className = "photo-item";
+          const img = document.createElement("img");
+          img.src = ph.dataUrl;
+          img.alt = ph.author + " 사진";
+          const cap = document.createElement("div");
+          cap.className = "photo-cap";
+          cap.textContent = ph.author + " · " + ph.time;
+          item.appendChild(img);
+          item.appendChild(cap);
+          item.addEventListener("click", () => {
+            document.getElementById("lightbox-img").src = ph.dataUrl;
+            document.getElementById("lightbox-cap").textContent = curAlbum.title + " · " + ph.author;
+            document.getElementById("lightbox").classList.add("open");
+          });
+          photosEl.appendChild(item);
+        });
+      }
+
+      (curAlbum.videos || []).forEach(v => {
+        const card = document.createElement("div");
+        card.className = "video-card";
+        const meta = document.createElement("div");
+        meta.className = "cheer-meta";
+        meta.textContent = "🎬 " + v.author + " · " + v.time;
+        card.appendChild(meta);
+        if (v.kind === "file" && v.dataUrl) {
+          const vid = document.createElement("video");
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.src = v.dataUrl;
+          card.appendChild(vid);
+        } else if (v.url) {
+          const a = document.createElement("a");
+          a.href = v.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.style.color = "var(--pitch)";
+          a.style.fontWeight = "700";
+          a.style.wordBreak = "break-all";
+          a.textContent = "▶ 경기 영상 보러 가기 (" + v.url + ")";
+          card.appendChild(a);
+        }
+        videosEl.appendChild(card);
+      });
+
+      const revs = curAlbum.reviews || [];
+      document.getElementById("review-count").textContent = revs.length + "개";
+      revs.slice().reverse().forEach(r => {
+        const box = document.createElement("div");
+        box.className = "cheer-item";
+        const meta = document.createElement("div");
+        meta.className = "cheer-meta";
+        meta.textContent = r.author + " · " + r.time;
+        const body = document.createElement("div");
+        body.textContent = r.text;
+        box.appendChild(meta);
+        box.appendChild(body);
+        reviewsEl.appendChild(box);
+      });
+    }
+
+    // Staff roles
+    const staffRolesEl = document.getElementById("staff-roles");
+    staffRolesEl.innerHTML = "";
+    STAFF_PERMS.forEach(sp => {
+      const row = document.createElement("div");
+      row.className = "tier-row";
+      const info = document.createElement("div");
+      const t = document.createElement("div");
+      t.className = "tier-title";
+      t.textContent = sp.role + " · " + sp.holder;
+      const d = document.createElement("div");
+      d.className = "tier-desc";
+      d.textContent = sp.perms;
+      info.appendChild(t);
+      info.appendChild(d);
+      row.appendChild(info);
+      staffRolesEl.appendChild(row);
+    });
+
+    // Staff controls visibility & values
+    document.getElementById("staff-locked-msg").style.display = isStaffMode ? "none" : "block";
+    document.getElementById("staff-controls").style.display = isStaffMode ? "block" : "none";
+    document.getElementById("staff-lock-badge").textContent = isStaffMode ? "권한 열림" : "스태프 전용";
+
+    if (isStaffMode) {
+      document.getElementById("edit-date").value = notice.dateLabel;
+      document.getElementById("edit-time").value = notice.time;
+      document.getElementById("edit-place").value = notice.place;
+      document.getElementById("edit-gear").value = notice.gear;
+      document.getElementById("edit-warm").value = notice.warmMsg;
+      document.getElementById("edit-balance").value = notice.balance;
+
+      const chk = document.getElementById("staff-checkin-list");
+      chk.innerHTML = "";
+      members.forEach(m => {
+        const row = document.createElement("div");
+        row.className = "tier-row";
+        const nm = document.createElement("div");
+        nm.innerHTML = "";
+        const t = document.createElement("div");
+        t.className = "tier-title";
+        t.textContent = m.name + " (누적 " + m.total + "회 · " + m.streak + "연속)";
+        nm.appendChild(t);
+
+        const b = document.createElement("button");
+        b.className = "btn primary small";
+        b.type = "button";
+        b.textContent = "+1 출석";
+        b.addEventListener("click", () => {
+          m.total += 1;
+          m.streak += 1;
+          m.status = "going";
+          saveMember(m);
+          render();
+          showToast(m.name + " 님 출석 기록 +1 완료!");
+        });
+        row.appendChild(nm);
+        row.appendChild(b);
+        chk.appendChild(row);
+      });
+    }
+  }
+
+  // Events
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  document.getElementById("role-toggle").addEventListener("click", () => {
+    isStaffMode = !isStaffMode;
+    sessionStorage.setItem("soccer:staffMode", isStaffMode ? "1" : "0");
+    render();
+    showToast(isStaffMode ? "스태프 운영 모드로 전환했어요" : "일반 멤버 모드로 전환했어요");
+  });
+
+  document.getElementById("rsvp-member").addEventListener("change", (e) => {
+    sessionStorage.setItem("soccer:myId", e.target.value);
+    render();
+  });
+
+  function setStatus(status) {
+    const id = document.getElementById("rsvp-member").value;
+    const m = readJSON("soccer:member:" + id, null);
+    if (!m) return;
+    m.status = status;
+    saveMember(m);
+    render();
+    showToast(m.name + " 님 참석 상태가 저장됐어요");
+  }
+  document.getElementById("btn-go").addEventListener("click", () => setStatus("going"));
+  document.getElementById("btn-maybe").addEventListener("click", () => setStatus("maybe"));
+  document.getElementById("btn-no").addEventListener("click", () => setStatus("no"));
+
+  document.getElementById("cheer-add").addEventListener("click", () => {
+    const input = document.getElementById("cheer-input");
+    const text = input.value.trim();
+    if (!text) return;
+    const id = document.getElementById("rsvp-member").value;
+    const m = readJSON("soccer:member:" + id, null);
+    const author = m ? m.name : "멤버";
+    const cid = "c" + Date.now();
+    const ids = readJSON(KEY_CHEERS_IDX, []);
+    ids.push(cid);
+    writeJSON(KEY_CHEERS_IDX, ids);
+    writeJSON("soccer:cheer:" + cid, { id: cid, author, time: "방금", text });
+    input.value = "";
+    render();
+    showToast("따뜻한 한마디가 올라갔어요!");
+  });
+
+  document.getElementById("save-notice").addEventListener("click", () => {
+    const n = {
+      dateLabel: document.getElementById("edit-date").value.trim() || "토요일",
+      time: document.getElementById("edit-time").value.trim() || "10:00 ~ 13:00",
+      place: document.getElementById("edit-place").value.trim(),
+      gear: document.getElementById("edit-gear").value.trim(),
+      warmMsg: document.getElementById("edit-warm").value.trim(),
+      balance: Number(document.getElementById("edit-balance").value || 0)
+    };
+    writeJSON(KEY_NOTICE, n);
+    render();
+    showToast("이번 주 공지가 저장됐어요");
+  });
+
+  document.getElementById("add-member-btn").addEventListener("click", () => {
+    const name = document.getElementById("new-name").value.trim();
+    if (!name) return;
+    const pos = document.getElementById("new-pos").value;
+    const note = document.getElementById("new-note").value.trim() || "반갑습니다! 함께 즐겁게 뛰어요";
+    const id = "m" + Date.now();
+    const ids = readJSON(KEY_MEMBERS_IDX, []);
+    ids.push(id);
+    writeJSON(KEY_MEMBERS_IDX, ids);
+    saveMember({ id, name, role: "새가족", pos, status: "going", total: 1, streak: 1, welcome: true, note });
+    document.getElementById("new-name").value = "";
+    document.getElementById("new-note").value = "";
+    render();
+    showToast(name + " 님이 등록됐어요 🌱");
+  });
+
+  // Album interactions
+  function getCurrentAuthor() {
+    const id = document.getElementById("rsvp-member").value || sessionStorage.getItem("soccer:myId");
+    const m = readJSON("soccer:member:" + id, null);
+    return m ? m.name : "멤버";
+  }
+
+  document.getElementById("new-album-toggle").addEventListener("click", () => {
+    const box = document.getElementById("new-album-box");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  });
+
+  document.getElementById("create-album-btn").addEventListener("click", () => {
+    const title = document.getElementById("new-album-title").value.trim();
+    if (!title) return;
+    const id = "a" + Date.now();
+    const ids = readJSON(KEY_ALBUMS_IDX, []);
+    ids.unshift(id);
+    writeJSON(KEY_ALBUMS_IDX, ids);
+    saveAlbum({ id, title, desc: "따뜻한 경기 기록과 후기를 남겨 주세요", likes: 0, photos: [], videos: [], reviews: [] });
+    sessionStorage.setItem("soccer:albumId", id);
+    document.getElementById("new-album-title").value = "";
+    document.getElementById("new-album-box").style.display = "none";
+    render();
+    showToast("새 경기 앨범이 만들어졌어요!");
+  });
+
+  document.getElementById("album-like-btn").addEventListener("click", () => {
+    const aid = sessionStorage.getItem("soccer:albumId");
+    const a = readJSON("soccer:album:" + aid, null);
+    if (!a) return;
+    a.likes = (a.likes || 0) + 1;
+    saveAlbum(a);
+    render();
+    showToast("따뜻한 하트를 보냈어요 ❤️");
+  });
+
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 720;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById("photo-upload").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const aid = sessionStorage.getItem("soccer:albumId");
+    const a = readJSON("soccer:album:" + aid, null);
+    if (!a) return;
+    const author = getCurrentAuthor();
+    try {
+      for (const f of files.slice(0, 6)) {
+        const dataUrl = await compressImage(f);
+        a.photos = a.photos || [];
+        a.photos.push({ id: "p" + Date.now() + Math.random().toString(36).slice(2, 6), author, time: "방금", dataUrl });
+      }
+      saveAlbum(a);
+      render();
+      showToast("사진 " + Math.min(files.length, 6) + "장이 올라갔어요 📸");
+    } catch (err) {
+      showToast("사진 저장 용량이 부족해요. 장수를 줄여 주세요.");
+    }
+    e.target.value = "";
+  });
+
+  document.getElementById("video-upload").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 1.5 * 1024 * 1024) {
+      showToast("1.5MB 초과 영상은 유튜브/구글포토 링크로 올려 주세요!");
+      e.target.value = "";
+      return;
+    }
+    const aid = sessionStorage.getItem("soccer:albumId");
+    const a = readJSON("soccer:album:" + aid, null);
+    if (!a) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        a.videos = a.videos || [];
+        a.videos.push({ id: "v" + Date.now(), kind: "file", author: getCurrentAuthor(), time: "방금", dataUrl: reader.result });
+        saveAlbum(a);
+        render();
+        showToast("짧은 영상이 올라갔어요 🎬");
+      } catch (err) {
+        showToast("저장 용량 제한으로 영상 링크 방식을 이용해 주세요.");
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("video-link-add").addEventListener("click", () => {
+    const input = document.getElementById("video-link-input");
+    const url = input.value.trim();
+    if (!url || !/^https?:\/\//i.test(url)) {
+      showToast("https:// 로 시작하는 영상 링크를 넣어 주세요");
+      return;
+    }
+    const aid = sessionStorage.getItem("soccer:albumId");
+    const a = readJSON("soccer:album:" + aid, null);
+    if (!a) return;
+    a.videos = a.videos || [];
+    a.videos.push({ id: "v" + Date.now(), kind: "link", author: getCurrentAuthor(), time: "방금", url });
+    saveAlbum(a);
+    input.value = "";
+    render();
+    showToast("경기 영상 링크가 추가됐어요 🎬");
+  });
+
+  document.getElementById("review-add").addEventListener("click", () => {
+    const input = document.getElementById("review-input");
+    const text = input.value.trim();
+    if (!text) return;
+    const aid = sessionStorage.getItem("soccer:albumId");
+    const a = readJSON("soccer:album:" + aid, null);
+    if (!a) return;
+    a.reviews = a.reviews || [];
+    a.reviews.push({ id: "r" + Date.now(), author: getCurrentAuthor(), time: "방금", text });
+    saveAlbum(a);
+    input.value = "";
+    render();
+    showToast("소중한 후기가 등록됐어요 💬");
+  });
+
+  document.getElementById("lightbox-close").addEventListener("click", () => {
+    document.getElementById("lightbox").classList.remove("open");
+  });
+  document.getElementById("lightbox").addEventListener("click", (e) => {
+    if (e.target.id === "lightbox") e.target.classList.remove("open");
+  });
+
+  seedIfNeeded();
+  render();
+})();
+</script>
+</body>
+</html>
