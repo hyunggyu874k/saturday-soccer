@@ -41,6 +41,7 @@
       --danger: #e26d6d;
       --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
+    .btn.danger { color: #1a0f0f; }
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -261,6 +262,16 @@
   .btn.warm { background: var(--warm); color: #fff; border-color: var(--warm); }
   .btn.outline { background: transparent; }
   .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn.danger-outline { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .btn-group { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .btn-group .btn { min-height: 44px; padding: 8px 12px; font-size: 12.5px; }
+  .tier-row.wrap { flex-wrap: wrap; }
+  .confirm-box { width: 100%; padding: 10px 12px; border-radius: 11px; background: var(--surface); border: 1px dashed var(--danger); font-size: 13px; font-weight: 600; line-height: 1.45; }
+  .confirm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .confirm-actions .btn { min-height: 44px; padding: 8px 12px; font-size: 12.5px; }
+  .staff-add-box { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .staff-add-box.open { display: block; }
 
   /* Cheers */
   .cheer-item {
@@ -743,6 +754,14 @@
       </div>
       <div class="muted" style="margin-bottom:10px;">한 사람에게 부담이 몰리지 않도록 공지·출석·회비·따뜻한 환대를 나눠 맡습니다.</div>
       <div id="staff-roles"></div>
+      <div class="staff-add-box" id="staff-add-box">
+        <div class="card-title" style="font-size:15px;margin-bottom:8px;">➕ 운영진 추가</div>
+        <div class="input-row" style="margin-top:0;">
+          <input class="input" id="new-staff-name" placeholder="운영진 이름">
+          <input class="input" id="new-staff-role" placeholder="역할·담당 (예: 총무, 진행)" style="max-width:170px;">
+        </div>
+        <button class="btn primary" id="add-staff-btn" type="button" style="width:100%;margin-top:8px;min-height:44px;">+ 운영진 추가</button>
+      </div>
     </div>
 
     <div class="card" id="staff-admin-card">
@@ -751,7 +770,7 @@
         <span class="badge" id="staff-lock-badge">스태프 전용</span>
       </div>
       <div id="staff-locked-msg" class="warm-box" style="display:none;">
-        오른쪽 위 <strong>[멤버 모드]</strong> 버튼을 눌러 <strong>[스태프 모드]</strong>로 전환하면 공지 수정, 현장 출석 확정, 새 멤버 등록을 바로 할 수 있어요.
+        오른쪽 위 <strong>[멤버 모드]</strong> 버튼을 눌러 <strong>[스태프 모드]</strong>로 전환하면 공지 수정, 현장 출석 확정, 새 멤버 등록, 멤버 빼기·전체 리셋, 운영진 추가·빼기를 바로 할 수 있어요.
       </div>
       <div id="staff-controls">
         <label class="field-label">모임 날짜 · 시간</label>
@@ -772,8 +791,15 @@
         </div>
 
         <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;">
-        <div class="card-title" style="font-size:15px;margin-bottom:8px;">✅ 오늘 현장 출석 확정 (+1회 누적)</div>
+        <div class="card-title" style="font-size:15px;margin-bottom:4px;">✅ 현장 출석 확정 · 멤버 빼기</div>
+        <div class="muted" style="margin-bottom:8px;">[+1 출석]으로 오늘 출석을 기록하고, [빼기]로 명단에서 개별 멤버를 뺄 수 있어요.</div>
         <div id="staff-checkin-list"></div>
+
+        <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;">
+        <div class="card-title" style="font-size:15px;margin-bottom:4px;">🔄 멤버 명단 전체 리셋</div>
+        <div class="muted" style="margin-bottom:8px;">명단을 모두 비우고 새로 시작하거나, 초기 샘플 명단으로 되돌릴 수 있어요.</div>
+        <button class="btn danger-outline" id="reset-members-btn" type="button" style="width:100%;min-height:44px;">🔄 멤버 전체 리셋</button>
+        <div id="reset-members-confirm"></div>
 
         <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;">
         <div class="card-title" style="font-size:15px;margin-bottom:8px;">➕ 새 멤버 · 새가족 추가</div>
@@ -842,15 +868,17 @@
     { id: "c2", author: "이서준", time: "어제", text: "회비 잔액 19,101원 확인했고, 오늘 간식도 넉넉히 준비하겠습니다 😊" }
   ];
 
-  const STAFF_PERMS = [
-    { role: "스태프 · 총무", holder: "김민수", perms: "공지 발행 · 현장 출석 확정 · 새 멤버 추가" },
-    { role: "스태프 · 진행", holder: "박지훈", perms: "공지 발행 · 현장 출석 확정 · 새 멤버 추가" }
+  const DEFAULT_STAFF = [
+    { id: "s1", name: "김민수", role: "총무" },
+    { id: "s2", name: "박지훈", role: "진행" }
   ];
+  const STAFF_PERMS_DESC = "공지 발행 · 현장 출석 확정 · 새 멤버 추가 · 멤버·운영진 관리";
 
   const KEY_NOTICE = "soccer:notice";
   const KEY_MEMBERS_IDX = "soccer:members:idx";
   const KEY_CHEERS_IDX = "soccer:cheers:idx";
   const KEY_ALBUMS_IDX = "soccer:albums:idx";
+  const KEY_STAFF = "soccer:staff:v1";
 
   const DEFAULT_ALBUMS = [
     {
@@ -916,6 +944,9 @@
       });
       writeJSON(KEY_ALBUMS_IDX, ids);
     }
+    if (!localStorage.getItem(KEY_STAFF)) {
+      writeJSON(KEY_STAFF, DEFAULT_STAFF);
+    }
   }
 
   function getAlbums() {
@@ -934,12 +965,62 @@
   function saveMember(m) {
     writeJSON("soccer:member:" + m.id, m);
   }
+  function getStaff() {
+    const list = readJSON(KEY_STAFF, null);
+    return Array.isArray(list) ? list : DEFAULT_STAFF.slice();
+  }
+  function saveStaff(list) {
+    writeJSON(KEY_STAFF, list);
+  }
+  function staffLabel(s) {
+    const role = (s.role || "").trim();
+    return role && role !== "스태프" ? s.name + "(" + role + ")" : s.name;
+  }
+  function staffRoleTitle(s) {
+    const role = (s.role || "").trim();
+    return role && role !== "스태프" ? "스태프 · " + role : "스태프";
+  }
+  function removeMember(id) {
+    const ids = readJSON(KEY_MEMBERS_IDX, []);
+    writeJSON(KEY_MEMBERS_IDX, ids.filter(x => x !== id));
+    localStorage.removeItem("soccer:member:" + id);
+    if (sessionStorage.getItem("soccer:myId") === id) sessionStorage.removeItem("soccer:myId");
+  }
+  function resetMembers(mode) {
+    const oldIds = readJSON(KEY_MEMBERS_IDX, []);
+    oldIds.forEach(id => localStorage.removeItem("soccer:member:" + id));
+    if (mode === "sample") {
+      const ids = [];
+      DEFAULT_MEMBERS.forEach(src => {
+        const m = JSON.parse(JSON.stringify(src));
+        ids.push(m.id);
+        saveMember(m);
+      });
+      writeJSON(KEY_MEMBERS_IDX, ids);
+    } else {
+      writeJSON(KEY_MEMBERS_IDX, []);
+    }
+    sessionStorage.removeItem("soccer:myId");
+    pendingRemoveId = null;
+    resetConfirmOpen = false;
+  }
+  function removeStaff(id) {
+    const list = getStaff().slice();
+    const target = list.find(s => s.id === id);
+    if (!target) return;
+    const rest = list.filter(s => s.id !== id);
+    saveStaff(rest);
+    render();
+    showToast(target.name + " 님이 운영진에서 빠졌어요" + (rest.length === 0 ? " (운영진 0명)" : ""));
+  }
   function getCheers() {
     const ids = readJSON(KEY_CHEERS_IDX, []);
     return ids.map(id => readJSON("soccer:cheer:" + id, null)).filter(Boolean);
   }
 
   let isStaffMode = sessionStorage.getItem("soccer:staffMode") === "1";
+  let pendingRemoveId = null;
+  let resetConfirmOpen = false;
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -952,6 +1033,7 @@
   function render() {
     const notice = getNotice();
     const members = getMembers();
+    const staff = getStaff();
     const cheers = getCheers();
 
     const goingMembers = members.filter(m => m.status === "going");
@@ -969,12 +1051,13 @@
     document.getElementById("n-time").textContent = notice.time;
     document.getElementById("n-place").textContent = notice.place;
     document.getElementById("n-gear").textContent = notice.gear;
-    document.getElementById("n-staff").textContent = "김민수(총무) · 박지훈(진행)";
+    document.getElementById("n-staff").textContent = staff.length ? staff.map(staffLabel).join(" · ") : "운영진 미정";
     document.getElementById("n-warm").textContent = notice.warmMsg;
 
     // RSVP select
     const sel = document.getElementById("rsvp-member");
-    const prevSel = sel.value || sessionStorage.getItem("soccer:myId") || (members[0] && members[0].id);
+    let prevSel = sel.value || sessionStorage.getItem("soccer:myId") || (members[0] && members[0].id);
+    if (!members.some(m => m.id === prevSel)) prevSel = members[0] ? members[0].id : "";
     sel.innerHTML = "";
     members.forEach(m => {
       const opt = document.createElement("option");
@@ -985,9 +1068,12 @@
     });
     if (prevSel) sel.value = prevSel;
     const curMember = members.find(m => m.id === sel.value);
+    const rsvpMsgEl = document.getElementById("rsvp-status-msg");
     if (curMember) {
       const msgMap = { going: "이번 주 참석으로 체크되어 있어요 ⚽", maybe: "아직 미정이에요. 확정되면 눌러 주세요!", no: "이번 주는 쉬고 다음 주에 함께해요 🙏" };
-      document.getElementById("rsvp-status-msg").textContent = msgMap[curMember.status] || "";
+      rsvpMsgEl.textContent = msgMap[curMember.status] || "";
+    } else {
+      rsvpMsgEl.textContent = members.length ? "" : "아직 등록된 멤버가 없어요. 🛡️ 스태프 모드에서 멤버를 추가해 주세요.";
     }
 
     // First page attendance summary
@@ -1048,6 +1134,12 @@
     // Attendance & Benefit
     const attList = document.getElementById("attendance-list");
     attList.innerHTML = "";
+    if (members.length === 0) {
+      const em = document.createElement("div");
+      em.className = "muted";
+      em.textContent = "아직 등록된 멤버가 없어요. 🛡️ 스태프 모드에서 새 멤버를 추가해 주세요.";
+      attList.appendChild(em);
+    }
     members.slice().sort((a, b) => b.total - a.total).forEach(m => {
       const card = document.createElement("div");
       card.className = "member-card";
@@ -1124,6 +1216,12 @@
     document.getElementById("member-total").textContent = members.length + "명";
     const dir = document.getElementById("member-directory");
     dir.innerHTML = "";
+    if (members.length === 0) {
+      const em = document.createElement("div");
+      em.className = "muted";
+      em.textContent = "아직 함께하는 멤버가 없어요. 스태프 모드에서 새 멤버를 추가해 주세요.";
+      dir.appendChild(em);
+    }
     members.forEach(m => {
       const card = document.createElement("div");
       card.className = "member-card";
@@ -1265,26 +1363,94 @@
     // Staff roles
     const staffRolesEl = document.getElementById("staff-roles");
     staffRolesEl.innerHTML = "";
-    STAFF_PERMS.forEach(sp => {
+    if (staff.length === 0) {
+      const em = document.createElement("div");
+      em.className = "muted";
+      em.textContent = "등록된 운영진이 없어요. 스태프 모드에서 운영진을 추가해 주세요.";
+      staffRolesEl.appendChild(em);
+    }
+    staff.forEach(sp => {
       const row = document.createElement("div");
-      row.className = "tier-row";
+      row.className = "tier-row" + (isStaffMode ? " wrap" : "");
       const info = document.createElement("div");
+      info.style.flex = "1 1 200px";
+      info.style.minWidth = "0";
       const t = document.createElement("div");
       t.className = "tier-title";
-      t.textContent = sp.role + " · " + sp.holder;
+      t.textContent = staffRoleTitle(sp) + " · " + sp.name;
       const d = document.createElement("div");
       d.className = "tier-desc";
-      d.textContent = sp.perms;
+      d.textContent = STAFF_PERMS_DESC;
       info.appendChild(t);
       info.appendChild(d);
       row.appendChild(info);
+      if (isStaffMode) {
+        const grp = document.createElement("div");
+        grp.className = "btn-group";
+        const del = document.createElement("button");
+        del.className = "btn danger-outline";
+        del.type = "button";
+        del.textContent = "빼기";
+        del.setAttribute("aria-label", sp.name + " 운영진에서 빼기");
+        del.addEventListener("click", () => removeStaff(sp.id));
+        grp.appendChild(del);
+        row.appendChild(grp);
+      }
       staffRolesEl.appendChild(row);
     });
+    document.getElementById("staff-add-box").classList.toggle("open", isStaffMode);
 
     // Staff controls visibility & values
     document.getElementById("staff-locked-msg").style.display = isStaffMode ? "none" : "block";
     document.getElementById("staff-controls").style.display = isStaffMode ? "block" : "none";
     document.getElementById("staff-lock-badge").textContent = isStaffMode ? "권한 열림" : "스태프 전용";
+
+    const resetBox = document.getElementById("reset-members-confirm");
+    resetBox.innerHTML = "";
+    if (isStaffMode && resetConfirmOpen) {
+      const box = document.createElement("div");
+      box.className = "confirm-box";
+      box.id = "reset-confirm-box";
+      const txt = document.createElement("div");
+      txt.textContent = "정말 모든 멤버를 비울까요? (현재 " + members.length + "명) 전체를 0명으로 비우거나, 초기 샘플 명단으로 복원할 수 있어요.";
+      const act = document.createElement("div");
+      act.className = "confirm-actions";
+      const emptyBtn = document.createElement("button");
+      emptyBtn.type = "button";
+      emptyBtn.className = "btn danger";
+      emptyBtn.id = "reset-empty-btn";
+      emptyBtn.textContent = "전체 비우기 (0명)";
+      emptyBtn.addEventListener("click", () => {
+        resetMembers("empty");
+        render();
+        showToast("멤버 명단을 모두 비웠어요 (0명)");
+      });
+      const sampleBtn = document.createElement("button");
+      sampleBtn.type = "button";
+      sampleBtn.className = "btn warm";
+      sampleBtn.id = "reset-sample-btn";
+      sampleBtn.textContent = "기본 샘플 복원";
+      sampleBtn.addEventListener("click", () => {
+        resetMembers("sample");
+        render();
+        showToast("기본 샘플 멤버 " + DEFAULT_MEMBERS.length + "명으로 복원했어요");
+      });
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "btn outline";
+      cancelBtn.id = "reset-cancel-btn";
+      cancelBtn.textContent = "취소";
+      cancelBtn.addEventListener("click", () => {
+        resetConfirmOpen = false;
+        render();
+      });
+      act.appendChild(emptyBtn);
+      act.appendChild(sampleBtn);
+      act.appendChild(cancelBtn);
+      box.appendChild(txt);
+      box.appendChild(act);
+      resetBox.appendChild(box);
+    }
 
     if (isStaffMode) {
       document.getElementById("edit-date").value = notice.dateLabel;
@@ -1296,18 +1462,38 @@
 
       const chk = document.getElementById("staff-checkin-list");
       chk.innerHTML = "";
+      if (members.length === 0) {
+        const em = document.createElement("div");
+        em.className = "muted";
+        em.textContent = "아직 등록된 멤버가 없어요. 아래 [새 멤버 · 새가족 추가]에서 첫 멤버를 등록해 보세요.";
+        chk.appendChild(em);
+      }
       members.forEach(m => {
         const row = document.createElement("div");
-        row.className = "tier-row";
+        row.className = "tier-row wrap";
         const nm = document.createElement("div");
-        nm.innerHTML = "";
+        nm.style.minWidth = "0";
         const t = document.createElement("div");
         t.className = "tier-title";
         t.textContent = m.name + " (누적 " + m.total + "회 · " + m.streak + "연속)";
         nm.appendChild(t);
 
+        const grp = document.createElement("div");
+        grp.className = "btn-group";
+
+        const del = document.createElement("button");
+        del.className = "btn danger-outline";
+        del.type = "button";
+        del.textContent = "빼기";
+        del.setAttribute("aria-label", m.name + " 명단에서 빼기");
+        del.addEventListener("click", () => {
+          pendingRemoveId = (pendingRemoveId === m.id) ? null : m.id;
+          render();
+        });
+        grp.appendChild(del);
+
         const b = document.createElement("button");
-        b.className = "btn primary small";
+        b.className = "btn primary";
         b.type = "button";
         b.textContent = "+1 출석";
         b.addEventListener("click", () => {
@@ -1318,8 +1504,45 @@
           render();
           showToast(m.name + " 님 출석 기록 +1 완료!");
         });
+        grp.appendChild(b);
+
         row.appendChild(nm);
-        row.appendChild(b);
+        row.appendChild(grp);
+
+        if (pendingRemoveId === m.id) {
+          const box = document.createElement("div");
+          box.className = "confirm-box";
+          box.id = "member-remove-confirm";
+          const txt = document.createElement("div");
+          txt.textContent = "‘" + m.name + "’ 님을 명단에서 뺄까요? 출석 기록도 함께 지워져요.";
+          const act = document.createElement("div");
+          act.className = "confirm-actions";
+          const yes = document.createElement("button");
+          yes.type = "button";
+          yes.className = "btn danger";
+          yes.id = "member-remove-yes";
+          yes.textContent = "빼기";
+          yes.addEventListener("click", () => {
+            pendingRemoveId = null;
+            removeMember(m.id);
+            render();
+            showToast(m.name + " 님이 명단에서 빠졌어요");
+          });
+          const no = document.createElement("button");
+          no.type = "button";
+          no.className = "btn outline";
+          no.id = "member-remove-cancel";
+          no.textContent = "취소";
+          no.addEventListener("click", () => {
+            pendingRemoveId = null;
+            render();
+          });
+          act.appendChild(yes);
+          act.appendChild(no);
+          box.appendChild(txt);
+          box.appendChild(act);
+          row.appendChild(box);
+        }
         chk.appendChild(row);
       });
     }
@@ -1337,6 +1560,8 @@
 
   document.getElementById("role-toggle").addEventListener("click", () => {
     isStaffMode = !isStaffMode;
+    pendingRemoveId = null;
+    resetConfirmOpen = false;
     sessionStorage.setItem("soccer:staffMode", isStaffMode ? "1" : "0");
     render();
     showToast(isStaffMode ? "스태프 운영 모드로 전환했어요" : "일반 멤버 모드로 전환했어요");
@@ -1405,6 +1630,34 @@
     document.getElementById("new-note").value = "";
     render();
     showToast(name + " 님이 등록됐어요 🌱");
+  });
+
+  document.getElementById("add-staff-btn").addEventListener("click", () => {
+    const nameEl = document.getElementById("new-staff-name");
+    const roleEl = document.getElementById("new-staff-role");
+    const name = nameEl.value.trim();
+    const role = roleEl.value.trim() || "스태프";
+    if (!name) {
+      showToast("운영진 이름을 입력해 주세요");
+      nameEl.focus();
+      return;
+    }
+    const list = getStaff().slice();
+    if (list.some(s => s.name === name)) {
+      showToast(name + " 님은 이미 운영진이에요");
+      return;
+    }
+    list.push({ id: "s" + Date.now(), name, role });
+    saveStaff(list);
+    nameEl.value = "";
+    roleEl.value = "";
+    render();
+    showToast(name + " 님을 운영진으로 추가했어요");
+  });
+
+  document.getElementById("reset-members-btn").addEventListener("click", () => {
+    resetConfirmOpen = !resetConfirmOpen;
+    render();
   });
 
   // Album interactions
