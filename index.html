@@ -851,7 +851,7 @@
   const DEFAULT_NOTICE = {
     dateLabel: "12/19(토)",
     time: "오전 10:00 ~ 13:00",
-    place: "○○구 구민운동장 (9:50 집결)",
+    place: "무학여고 운동장 (9:50 집결)",
     gear: "풋살화/운동화, 물, 따뜻한 겉옷",
     warmMsg: "오늘 기온이 1도 안팎으로 쌀쌀합니다. 승부보다 서로의 안부를 묻고, 다치지 않게 웃으며 뛰는 교제 시간이 되길 소망해요 🙏",
     balance: 19101
@@ -901,7 +901,7 @@
     {
       id: "a1",
       title: "12/19(토) 오늘의 경기",
-      desc: "○○구 구민운동장 · 추운 날씨에도 함께 웃으며 뛴 시간",
+      desc: "무학여고 운동장 · 추운 날씨에도 함께 웃으며 뛴 시간",
       likes: 4,
       photos: [],
       videos: [],
@@ -936,6 +936,17 @@
   function seedIfNeeded() {
     if (!localStorage.getItem(KEY_NOTICE)) {
       writeJSON(KEY_NOTICE, DEFAULT_NOTICE);
+    } else {
+      // 예전 기본값(샘플 장소)이 저장된 기기에도 새 기본 장소가 보이도록 한 번 옮겨 준다.
+      // 사용자가 직접 바꾼 장소는 그대로 둔다.
+      const saved = readJSON(KEY_NOTICE, null);
+      if (saved && typeof saved === "object") {
+        const p = (saved.place || "").trim();
+        if (!p || p.indexOf("○○구") !== -1) {
+          saved.place = DEFAULT_NOTICE.place;
+          writeJSON(KEY_NOTICE, saved);
+        }
+      }
     }
     if (!localStorage.getItem(KEY_MEMBERS_IDX)) {
       const ids = [];
@@ -968,7 +979,14 @@
 
   function getAlbums() {
     const ids = readJSON(KEY_ALBUMS_IDX, []);
-    return ids.map(id => readJSON("soccer:album:" + id, null)).filter(Boolean);
+    return ids.map(id => {
+      const a = readJSON("soccer:album:" + id, null);
+      if (a && typeof a.desc === "string" && a.desc.indexOf("○○구") !== -1) {
+        a.desc = a.desc.replace("○○구 구민운동장", "무학여고 운동장");
+        writeJSON("soccer:album:" + id, a);
+      }
+      return a;
+    }).filter(Boolean);
   }
   function saveAlbum(a) {
     writeJSON("soccer:album:" + a.id, a);
@@ -1623,7 +1641,7 @@
     const n = {
       dateLabel: document.getElementById("edit-date").value.trim() || "토요일",
       time: document.getElementById("edit-time").value.trim() || "10:00 ~ 13:00",
-      place: document.getElementById("edit-place").value.trim(),
+      place: document.getElementById("edit-place").value.trim() || DEFAULT_NOTICE.place,
       gear: document.getElementById("edit-gear").value.trim(),
       warmMsg: document.getElementById("edit-warm").value.trim(),
       balance: Number(document.getElementById("edit-balance").value || 0)
