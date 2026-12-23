@@ -263,6 +263,33 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
+  .rsvp-direct {
+    margin: 0 0 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .rsvp-direct .field-label {
+    margin: 0 0 5px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .rsvp-direct .rsvp-pos-select {
+    flex: 0 0 108px;
+    width: 108px;
+    max-width: 108px;
+  }
+  .rsvp-direct-hint {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .rsvp-direct .input-row { min-width: 0; }
+  .grid-2 > .card { min-width: 0; }
+  .rsvp-select:disabled {
+    color: var(--ink-sub);
+    opacity: 1;
+    cursor: default;
+  }
   .btn {
     border: 1px solid var(--line);
     background: var(--surface-soft);
@@ -621,6 +648,20 @@
           <span class="badge warm">1초 신청</span>
         </div>
         <select class="rsvp-select" id="rsvp-member"></select>
+        <div class="rsvp-direct" id="rsvp-direct">
+          <label class="field-label" for="direct-name">➕ 명단에 없다면 이름 직접 입력</label>
+          <div class="input-row" style="margin-top:0;">
+            <input class="input" id="direct-name" type="text" placeholder="이름 (예: 홍길동)" autocomplete="off" maxlength="20">
+            <select class="input rsvp-pos-select" id="direct-pos" aria-label="포지션 (선택사항)">
+              <option value="올라운드">올라운드</option>
+              <option value="FW">FW</option>
+              <option value="MF">MF</option>
+              <option value="DF">DF</option>
+              <option value="GK">GK</option>
+            </select>
+          </div>
+          <div class="muted rsvp-direct-hint">이름을 넣고 아래 버튼을 누르면 명단에 등록되고 바로 체크돼요. 이미 명단에 있는 이름이면 그 멤버의 이번 주 참석만 바뀌어요.</div>
+        </div>
         <div class="rsvp-btns">
           <button class="btn primary" id="btn-go" type="button">⚽ 참석해요</button>
           <button class="btn" id="btn-maybe" type="button">🤔 미정이에요</button>
@@ -926,7 +967,10 @@
     balance: 19101
   };
 
-  const DEFAULT_MEMBERS = [
+  // 2026-12-23: 멤버 명단·출석 기록을 0명으로 새로 시작한다.
+  // 기본 로드 시에는 멤버 0명이고, 스태프 모드의 [기본 샘플 복원] 버튼을 누를 때만 SAMPLE_MEMBERS로 채운다.
+  const DEFAULT_MEMBERS = [];
+  const SAMPLE_MEMBERS = [
     { id: "m1", name: "김민수", role: "스태프", pos: "올라운드", status: "going", total: 12, streak: 4, welcome: false, note: "스태프 · 총무" },
     { id: "m2", name: "박지훈", role: "스태프", pos: "MF", status: "going", total: 9, streak: 3, welcome: false, note: "스태프 · 진행" },
     { id: "m3", name: "이서준", role: "멤버", pos: "FW", status: "going", total: 11, streak: 5, welcome: false, note: "" },
@@ -965,6 +1009,9 @@
   const KEY_CHEERS_IDX = "soccer:cheers:idx";
   const KEY_ALBUMS_IDX = "soccer:albums:idx";
   const KEY_STAFF = "soccer:staff:v1";
+  // 2026-12-23 0명 리셋 마커: 이 값이 없는 기기에서만 예전 멤버 저장값을 한 번 비운다.
+  // 마커가 남은 뒤에 새로 등록한 멤버는 다음에 열어도 절대 지워지지 않는다.
+  const RESET_MARKER_KEY = "soccer:reset:20261223";
 
   const DEFAULT_ALBUMS = [
     {
@@ -1038,7 +1085,27 @@
     return notice;
   }
 
+  // 1회성 리셋 마이그레이션: RESET_MARKER_KEY(soccer:reset:20261223)가 없는 기기에서
+  // 예전 멤버 명단(soccer:members:idx · soccer:member:*)만 깨끗이 비우고 마커를 남긴다.
+  // 공지(soccer:notice)·스태프·앨범·응원 글은 건드리지 않는다.
+  function migrateResetOnceIfNeeded() {
+    if (localStorage.getItem(RESET_MARKER_KEY)) return;
+    let oldIds = [];
+    try { oldIds = JSON.parse(localStorage.getItem(KEY_MEMBERS_IDX) || "[]"); } catch (e) { oldIds = []; }
+    if (Array.isArray(oldIds)) oldIds.forEach(id => localStorage.removeItem("soccer:member:" + id));
+    const leftovers = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf("soccer:member:") === 0) leftovers.push(k);
+    }
+    leftovers.forEach(k => localStorage.removeItem(k));
+    writeJSON(KEY_MEMBERS_IDX, []);
+    if (sessionStorage.getItem("soccer:myId")) sessionStorage.removeItem("soccer:myId");
+    localStorage.setItem(RESET_MARKER_KEY, "1");
+  }
+
   function seedIfNeeded() {
+    migrateResetOnceIfNeeded();
     if (!localStorage.getItem(KEY_NOTICE)) {
       writeJSON(KEY_NOTICE, DEFAULT_NOTICE);
     } else {
@@ -1134,7 +1201,7 @@
     if (mode === "sample") {
       const ids = [];
       const weekISO = getNotice().dateISO;
-      DEFAULT_MEMBERS.forEach(src => {
+      SAMPLE_MEMBERS.forEach(src => {
         const m = JSON.parse(JSON.stringify(src));
         m.statusWeek = weekISO;
         ids.push(m.id);
@@ -1204,27 +1271,37 @@
     document.getElementById("n-staff").textContent = staff.length ? staff.map(staffLabel).join(" · ") : "운영진 미정";
     document.getElementById("n-warm").textContent = notice.warmMsg;
 
-    // RSVP select
+    // RSVP select — 멤버가 0명이면 비활성화하고 아래 이름 직접 입력으로 안내한다.
     const sel = document.getElementById("rsvp-member");
-    let prevSel = sel.value || sessionStorage.getItem("soccer:myId") || (members[0] && members[0].id);
-    if (!members.some(m => m.id === prevSel)) prevSel = members[0] ? members[0].id : "";
-    sel.innerHTML = "";
-    members.forEach(m => {
-      const opt = document.createElement("option");
-      opt.value = m.id;
-      const mst = statusOf(m);
-      const stLabel = mst === "going" ? "참석" : (mst === "maybe" ? "미정" : (mst === "no" ? "불참" : "미체크"));
-      opt.textContent = m.name + " (" + m.pos + " · " + stLabel + ")";
-      sel.appendChild(opt);
-    });
-    if (prevSel) sel.value = prevSel;
-    const curMember = members.find(m => m.id === sel.value);
+    if (members.length === 0) {
+      sel.innerHTML = "";
+      const ph = document.createElement("option");
+      ph.value = "";
+      ph.textContent = "아래에 이름을 입력해 바로 참석 체크하세요";
+      sel.appendChild(ph);
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      let prevSel = sessionStorage.getItem("soccer:myId") || sel.value || members[0].id;
+      if (!members.some(m => m.id === prevSel)) prevSel = members[0].id;
+      sel.innerHTML = "";
+      members.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        const mst = statusOf(m);
+        const stLabel = mst === "going" ? "참석" : (mst === "maybe" ? "미정" : (mst === "no" ? "불참" : "미체크"));
+        opt.textContent = m.name + " (" + m.pos + " · " + stLabel + ")";
+        sel.appendChild(opt);
+      });
+      if (prevSel) sel.value = prevSel;
+    }
+    const curMember = sel.disabled ? null : members.find(m => m.id === sel.value);
     const rsvpMsgEl = document.getElementById("rsvp-status-msg");
     if (curMember) {
       const msgMap = { going: "이번 주 참석으로 체크되어 있어요 ⚽", maybe: "아직 미정이에요. 확정되면 눌러 주세요!", no: "이번 주는 쉬고 다음 주에 함께해요 🙏", none: "이번 주 참석 체크 전이에요. 참석·미정·불참 중 하나를 눌러 주세요!" };
       rsvpMsgEl.textContent = msgMap[statusOf(curMember)] || "";
     } else {
-      rsvpMsgEl.textContent = members.length ? "" : "아직 등록된 멤버가 없어요. 🛡️ 스태프 모드에서 멤버를 추가해 주세요.";
+      rsvpMsgEl.textContent = members.length ? "" : "아직 등록된 멤버가 없어요. 위에 이름을 입력하고 아래 버튼을 누르면 바로 등록·체크돼요!";
     }
 
     // First page attendance summary
@@ -1288,7 +1365,7 @@
     if (members.length === 0) {
       const em = document.createElement("div");
       em.className = "muted";
-      em.textContent = "아직 등록된 멤버가 없어요. 🛡️ 스태프 모드에서 새 멤버를 추가해 주세요.";
+      em.textContent = "아직 등록된 멤버가 없어요. 첫 화면 [✋ 내 참석 체크]에서 이름을 입력해 참석 체크하면 여기에 기록돼요.";
       attList.appendChild(em);
     }
     members.slice().sort((a, b) => b.total - a.total).forEach(m => {
@@ -1370,7 +1447,7 @@
     if (members.length === 0) {
       const em = document.createElement("div");
       em.className = "muted";
-      em.textContent = "아직 함께하는 멤버가 없어요. 스태프 모드에서 새 멤버를 추가해 주세요.";
+      em.textContent = "아직 함께하는 멤버가 없어요. 첫 화면 [✋ 내 참석 체크]에서 이름을 입력해 등록하거나 스태프 모드에서 추가할 수 있어요.";
       dir.appendChild(em);
     }
     members.forEach(m => {
@@ -1584,7 +1661,7 @@
       sampleBtn.addEventListener("click", () => {
         resetMembers("sample");
         render();
-        showToast("기본 샘플 멤버 " + DEFAULT_MEMBERS.length + "명으로 복원했어요");
+        showToast("기본 샘플 멤버 " + SAMPLE_MEMBERS.length + "명으로 복원했어요");
       });
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
@@ -1725,19 +1802,83 @@
     render();
   });
 
+  // 첫 화면 [✋ 내 참석 체크]의 이름 직접 입력: 같은 이름(trim 기준)이 이미 있으면
+  // 새로 만들지 않고 그 멤버의 이번 주 참석 상태만 바꾸고, 없으면 새 멤버로 등록한다.
+  function normalizeMemberName(s) { return String(s || "").trim(); }
+  function findMemberByName(name) {
+    const key = normalizeMemberName(name);
+    if (!key) return null;
+    return getMembers().find(m => normalizeMemberName(m.name) === key) || null;
+  }
+  function resetDirectInput() {
+    const input = document.getElementById("direct-name");
+    const posSel = document.getElementById("direct-pos");
+    if (input) input.value = "";
+    if (posSel) posSel.value = "올라운드";
+  }
+  function statusWord(status) {
+    return status === "going" ? "참석" : (status === "maybe" ? "미정" : "불참");
+  }
   function setStatus(status) {
-    const id = document.getElementById("rsvp-member").value;
-    const m = readJSON("soccer:member:" + id, null);
-    if (!m) return;
-    m.status = status;
-    m.statusWeek = getNotice().dateISO;
-    saveMember(m);
+    const weekISO = getNotice().dateISO;
+    const directInput = document.getElementById("direct-name");
+    const directName = normalizeMemberName(directInput ? directInput.value : "");
+    const sel = document.getElementById("rsvp-member");
+    let m = null;
+    let created = false;
+    if (directName) {
+      m = findMemberByName(directName);
+      if (m) {
+        m.status = status;
+        m.statusWeek = weekISO;
+        saveMember(m);
+      } else {
+        const posSel = document.getElementById("direct-pos");
+        const pos = (posSel && posSel.value) ? posSel.value : "올라운드";
+        const rawIds = readJSON(KEY_MEMBERS_IDX, []);
+        const ids = Array.isArray(rawIds) ? rawIds : [];
+        const idBase = "m" + Date.now();
+        let id = idBase;
+        let dupNo = 1;
+        while (ids.indexOf(id) !== -1) id = idBase + "-" + (dupNo++);
+        ids.push(id);
+        writeJSON(KEY_MEMBERS_IDX, ids);
+        m = { id, name: directName, role: "멤버", pos, status, statusWeek: weekISO, total: 0, streak: 0, welcome: true, note: "" };
+        saveMember(m);
+        created = true;
+      }
+    } else {
+      const id = sel && !sel.disabled ? sel.value : "";
+      m = id ? readJSON("soccer:member:" + id, null) : null;
+      if (!m) {
+        showToast("이름을 입력하거나 멤버를 선택해 주세요");
+        if (directInput) directInput.focus();
+        return;
+      }
+      m.status = status;
+      m.statusWeek = weekISO;
+      saveMember(m);
+    }
+    sessionStorage.setItem("soccer:myId", m.id);
+    if (directName) resetDirectInput();
     render();
-    showToast(m.name + " 님 참석 상태가 저장됐어요");
+    if (created) {
+      showToast(m.name + " 님이 명단에 새로 등록되고 '" + statusWord(status) + "'으로 체크됐어요 🌱");
+    } else if (directName) {
+      showToast(m.name + " 님 참석 상태가 '" + statusWord(status) + "'으로 저장됐어요");
+    } else {
+      showToast(m.name + " 님 참석 상태가 저장됐어요");
+    }
   }
   document.getElementById("btn-go").addEventListener("click", () => setStatus("going"));
   document.getElementById("btn-maybe").addEventListener("click", () => setStatus("maybe"));
   document.getElementById("btn-no").addEventListener("click", () => setStatus("no"));
+  document.getElementById("direct-name").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      setStatus("going");
+    }
+  });
 
   document.getElementById("cheer-add").addEventListener("click", () => {
     const input = document.getElementById("cheer-input");
