@@ -590,6 +590,23 @@
     background: var(--surface-soft);
     color: var(--ink-sub);
   }
+
+  /* 실시간 공유 상태 배지 · 새로고침 */
+  .sync-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .sync-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); white-space: nowrap; }
+  .sync-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #cfe0d3; flex: 0 0 auto; }
+  .sync-badge.online::before { background: #7ef0a0; }
+  .sync-badge.offline::before { background: #ffb46b; }
+  .sync-badge.loading::before { background: #cfe0d3; }
+  .sync-badge.mini { background: var(--surface-soft); color: var(--ink-sub); border-color: var(--line); padding: 2px 8px; font-size: 11px; }
+  .sync-badge.mini::before { width: 6px; height: 6px; }
+  .sync-badge.mini.online::before { background: #2f9e5b; }
+  .sync-badge.mini.offline::before { background: var(--warm); }
+  .sync-refresh { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.12); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .sync-refresh:active { transform: scale(0.97); }
+  .sync-refresh:disabled { opacity: 0.6; }
+  .local-note { background: var(--surface-soft); color: var(--ink-sub); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; }
+  .card-head { flex-wrap: wrap; gap: 6px; }
 </style>
 </head>
 <body>
@@ -599,6 +616,10 @@
       <div>
         <h1 class="hero-title">⚽ 토요 축구교제</h1>
         <div class="hero-sub" id="hero-sub">매주 토요일 10:00 · 함께 뛰고 따뜻하게 나누는 시간</div>
+        <div class="sync-row">
+          <span class="sync-badge loading" id="sync-badge">불러오는 중</span>
+          <button class="sync-refresh" id="refresh-btn" type="button">🔄 새로고침</button>
+        </div>
       </div>
       <button class="role-pill" id="role-toggle" type="button">멤버 모드</button>
     </div>
@@ -674,7 +695,10 @@
     <div class="card">
       <div class="card-head">
         <h2 class="card-title">👥 이번 주 참석 현황</h2>
-        <span class="badge" id="rsvp-summary-badge">확정 0명 · 미정 0명</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <span class="sync-badge mini loading" id="sync-badge-card">불러오는 중</span>
+          <span class="badge" id="rsvp-summary-badge">확정 0명 · 미정 0명</span>
+        </span>
       </div>
       <div class="muted" style="font-weight:600;">⚽ 참석 확정 (<span id="going-count">0</span>명)</div>
       <div class="chip-list" id="going-names"></div>
@@ -702,6 +726,7 @@
         <h2 class="card-title">📸 경기별 사진 · 영상 앨범</h2>
         <button class="btn small warm" id="new-album-toggle" type="button">+ 새 경기</button>
       </div>
+      <div class="local-note">📷 경기 사진·영상·후기 앨범은 이 기기에만 저장돼요.<br>공지·참석·운영진·따뜻한 한마디는 실시간으로 모두에게 공유돼요.</div>
       <div id="new-album-box" style="display:none;margin-bottom:10px;">
         <div class="input-row" style="margin-top:0;">
           <input class="input" id="new-album-title" placeholder="예: 12/12(토) 추위 녹인 풋살">
@@ -832,6 +857,12 @@
         오른쪽 위 <strong>[멤버 모드]</strong> 버튼을 눌러 <strong>[스태프 모드]</strong>로 전환하면 공지 수정, 현장 출석 확정, 새 멤버 등록, 멤버 빼기·전체 리셋, 운영진 추가·빼기를 바로 할 수 있어요.
       </div>
       <div id="staff-controls">
+        <div id="staff-pin-box" style="display:none;margin-bottom:12px;">
+          <label class="field-label" for="staff-pin">🔐 관리자 PIN</label>
+          <input class="input" id="staff-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="관리 PIN을 입력해 주세요" style="width:100%;">
+          <div class="muted" style="margin-top:4px;">스태프 도구를 저장할 때 서버에서 PIN을 확인해요 (이 탭에서만 기억).</div>
+        </div>
+        <div id="staff-pin-unset-note" class="local-note" style="display:none;margin-bottom:12px;">🔓 관리자 PIN이 설정되지 않아 지금은 누구나 스태프 모드를 켜서 수정할 수 있어요.</div>
         <label class="field-label">모임 날짜 · 시간</label>
         <div class="input-row" style="margin-top:0;">
           <input class="input" id="edit-date" placeholder="예: 12/26(토)">
@@ -1009,9 +1040,8 @@
   const KEY_CHEERS_IDX = "soccer:cheers:idx";
   const KEY_ALBUMS_IDX = "soccer:albums:idx";
   const KEY_STAFF = "soccer:staff:v1";
-  // 2026-12-23 0명 리셋 마커: 이 값이 없는 기기에서만 예전 멤버 저장값을 한 번 비운다.
-  // 마커가 남은 뒤에 새로 등록한 멤버는 다음에 열어도 절대 지워지지 않는다.
-  const RESET_MARKER_KEY = "soccer:reset:20261223";
+  // 실시간 공유 상태 캐시(오프라인일 때 마지막으로 받은 화면을 보여 주기 위한 것)
+  const STATE_CACHE_KEY = "soccer:state:cache:v1";
 
   const DEFAULT_ALBUMS = [
     {
@@ -1047,6 +1077,116 @@
   }
   function writeJSON(key, val) {
     localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  // ── 실시간 공유 상태 (Vercel Serverless API → Supabase) ──────────────
+  // 공지·멤버·스태프·응원 글은 서버(/api/state)가 기준이고, 연결이 안 될 때만
+  // 마지막으로 받아 둔 상태 또는 기기 저장값으로 화면을 보여 준다.
+  let serverState = null;    // 서버에서 받은 최신 상태
+  let connState = "loading";  // loading | online | offline
+  let actionBusy = false;
+
+  function adminPin() { return sessionStorage.getItem("soccer:pin") || ""; }
+
+  function applyServerState(st) {
+    if (!st || typeof st !== "object" || !st.notice) return false;
+    serverState = st;
+    connState = "online";
+    try {
+      localStorage.setItem(STATE_CACHE_KEY, JSON.stringify({
+        notice: st.notice, members: st.members || [], staff: st.staff || [], cheers: st.cheers || []
+      }));
+    } catch (e) {}
+    return true;
+  }
+
+  function cachedServerState() {
+    try {
+      const raw = localStorage.getItem(STATE_CACHE_KEY);
+      if (!raw) return null;
+      const st = JSON.parse(raw);
+      return (st && typeof st === "object" && st.notice) ? st : null;
+    } catch (e) { return null; }
+  }
+
+  function renderSyncBadge() {
+    const map = {
+      online: { cls: "online", text: "실시간 공유" },
+      offline: { cls: "offline", text: "연결 대기" },
+      loading: { cls: "loading", text: "불러오는 중" }
+    };
+    const m = map[connState] || map.loading;
+    ["sync-badge", "sync-badge-card"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = "sync-badge " + m.cls + (id === "sync-badge-card" ? " mini" : "");
+      el.textContent = m.text;
+    });
+  }
+
+  async function apiPost(path, body) {
+    let res;
+    try {
+      res = await fetch(path, {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body || {})
+      });
+    } catch (netErr) {
+      const e = new Error("서버에 연결되지 않아요. 잠시 후 다시 시도해 주세요.");
+      e.code = "NETWORK";
+      throw e;
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok || !data || data.ok === false) {
+      const e = new Error((data && data.message) || "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      e.status = res.status;
+      e.code = data && data.error;
+      throw e;
+    }
+    return data;
+  }
+
+  function handleActionError(e) {
+    const code = e && e.code;
+    if (code === "NETWORK") {
+      connState = "offline";
+      renderSyncBadge();
+      showToast(e.message);
+    } else if (code === "INVALID_PIN") {
+      showToast("관리자 PIN이 올바르지 않아요");
+    } else if (code === "DB_NOT_CONFIGURED") {
+      showToast("실시간 저장소가 아직 연결되지 않았어요");
+    } else {
+      showToast((e && e.message) || "요청을 처리하지 못했어요");
+    }
+  }
+
+  async function loadState(opts) {
+    const silent = !!(opts && opts.silent);
+    if (silent && actionBusy) return false;
+    if (!silent && connState !== "online") { connState = "loading"; renderSyncBadge(); }
+    try {
+      const res = await fetch("/api/state", { cache: "no-store", headers: { "Accept": "application/json" } });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || !data.notice) throw new Error("STATE_UNAVAILABLE");
+      applyServerState(data);
+      render();
+      renderSyncBadge();
+      return true;
+    } catch (e) {
+      connState = "offline";
+      if (!serverState) serverState = cachedServerState();
+      render();
+      renderSyncBadge();
+      if (!silent) {
+        showToast(serverState ? "서버 연결에 실패했어요. 마지막으로 받은 화면을 보여 드려요." : "서버 연결에 실패했어요. 잠시 후 새로고침해 주세요.");
+      }
+      return false;
+    }
   }
 
   // 공지 날짜가 없거나 해석할 수 없거나 이미 지난 날짜면 이번 주 토요일로 자동 갱신한다.
@@ -1085,27 +1225,34 @@
     return notice;
   }
 
-  // 1회성 리셋 마이그레이션: RESET_MARKER_KEY(soccer:reset:20261223)가 없는 기기에서
-  // 예전 멤버 명단(soccer:members:idx · soccer:member:*)만 깨끗이 비우고 마커를 남긴다.
-  // 공지(soccer:notice)·스태프·앨범·응원 글은 건드리지 않는다.
-  function migrateResetOnceIfNeeded() {
-    if (localStorage.getItem(RESET_MARKER_KEY)) return;
-    let oldIds = [];
-    try { oldIds = JSON.parse(localStorage.getItem(KEY_MEMBERS_IDX) || "[]"); } catch (e) { oldIds = []; }
-    if (Array.isArray(oldIds)) oldIds.forEach(id => localStorage.removeItem("soccer:member:" + id));
-    const leftovers = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.indexOf("soccer:member:") === 0) leftovers.push(k);
-    }
-    leftovers.forEach(k => localStorage.removeItem(k));
-    writeJSON(KEY_MEMBERS_IDX, []);
-    if (sessionStorage.getItem("soccer:myId")) sessionStorage.removeItem("soccer:myId");
-    localStorage.setItem(RESET_MARKER_KEY, "1");
+  // 스태프 모드에서 저장하지 않은 입력이 있는지 (자동 새로고침이 입력을 덮어쓰지 않도록)
+  function hasUnsavedStaffEdits() {
+    if (!isStaffMode) return false;
+    const notice = getNotice();
+    const pairs = [
+      ["edit-date", notice.dateLabel], ["edit-time", notice.time], ["edit-place", notice.place],
+      ["edit-gear", notice.gear], ["edit-warm", notice.warmMsg], ["edit-balance", notice.balance]
+    ];
+    return pairs.some(([id, v]) => {
+      const el = document.getElementById(id);
+      if (!el) return false;
+      const a = String(el.value === null || el.value === undefined ? "" : el.value).trim();
+      const b = String(v === null || v === undefined ? "" : v).trim();
+      if (id === "edit-balance") return Number(a || 0) !== Number(b || 0);
+      return a !== b;
+    });
+  }
+
+  function maybeAutoRefresh() {
+    if (document.hidden || actionBusy) return;
+    const ae = document.activeElement;
+    const tag = ae && ae.tagName ? ae.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (hasUnsavedStaffEdits()) return;
+    loadState({ silent: true });
   }
 
   function seedIfNeeded() {
-    migrateResetOnceIfNeeded();
     if (!localStorage.getItem(KEY_NOTICE)) {
       writeJSON(KEY_NOTICE, DEFAULT_NOTICE);
     } else {
@@ -1166,8 +1313,12 @@
     writeJSON("soccer:album:" + a.id, a);
   }
 
-  function getNotice() { return ensureNoticeDate(); }
+  function getNotice() {
+    if (serverState && serverState.notice) return serverState.notice;
+    return ensureNoticeDate();
+  }
   function getMembers() {
+    if (serverState && Array.isArray(serverState.members)) return serverState.members;
     const ids = readJSON(KEY_MEMBERS_IDX, []);
     return ids.map(id => readJSON("soccer:member:" + id, null)).filter(Boolean);
   }
@@ -1175,6 +1326,7 @@
     writeJSON("soccer:member:" + m.id, m);
   }
   function getStaff() {
+    if (serverState && Array.isArray(serverState.staff)) return serverState.staff;
     const list = readJSON(KEY_STAFF, null);
     return Array.isArray(list) ? list : DEFAULT_STAFF.slice();
   }
@@ -1189,42 +1341,50 @@
     const role = (s.role || "").trim();
     return role && role !== "스태프" ? "스태프 · " + role : "스태프";
   }
-  function removeMember(id) {
-    const ids = readJSON(KEY_MEMBERS_IDX, []);
-    writeJSON(KEY_MEMBERS_IDX, ids.filter(x => x !== id));
-    localStorage.removeItem("soccer:member:" + id);
-    if (sessionStorage.getItem("soccer:myId") === id) sessionStorage.removeItem("soccer:myId");
+  async function removeMember(id) {
+    if (actionBusy) return;
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/manage", { action: "member.delete", id, pin: adminPin() });
+      applyServerState(data);
+      if (sessionStorage.getItem("soccer:myId") === id) sessionStorage.removeItem("soccer:myId");
+      pendingRemoveId = null;
+      render();
+      showToast("멤버가 명단에서 빠졌어요");
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   }
-  function resetMembers(mode) {
-    const oldIds = readJSON(KEY_MEMBERS_IDX, []);
-    oldIds.forEach(id => localStorage.removeItem("soccer:member:" + id));
-    if (mode === "sample") {
-      const ids = [];
-      const weekISO = getNotice().dateISO;
-      SAMPLE_MEMBERS.forEach(src => {
-        const m = JSON.parse(JSON.stringify(src));
-        m.statusWeek = weekISO;
-        ids.push(m.id);
-        saveMember(m);
-      });
-      writeJSON(KEY_MEMBERS_IDX, ids);
-    } else {
-      writeJSON(KEY_MEMBERS_IDX, []);
-    }
-    sessionStorage.removeItem("soccer:myId");
-    pendingRemoveId = null;
-    resetConfirmOpen = false;
+  async function resetMembers(mode) {
+    if (actionBusy) return;
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/manage", { action: "members.reset", mode, pin: adminPin() });
+      applyServerState(data);
+      sessionStorage.removeItem("soccer:myId");
+      pendingRemoveId = null;
+      resetConfirmOpen = false;
+      render();
+      showToast(mode === "sample"
+        ? "기본 샘플 멤버 " + ((data.members && data.members.length) || SAMPLE_MEMBERS.length) + "명으로 복원했어요"
+        : "멤버 명단을 모두 비웠어요 (0명)");
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   }
-  function removeStaff(id) {
-    const list = getStaff().slice();
-    const target = list.find(s => s.id === id);
+  async function removeStaff(id) {
+    if (actionBusy) return;
+    const target = getStaff().find(s => s.id === id);
     if (!target) return;
-    const rest = list.filter(s => s.id !== id);
-    saveStaff(rest);
-    render();
-    showToast(target.name + " 님이 운영진에서 빠졌어요" + (rest.length === 0 ? " (운영진 0명)" : ""));
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/manage", { action: "staff.delete", id, pin: adminPin() });
+      applyServerState(data);
+      render();
+      showToast(target.name + " 님이 운영진에서 빠졌어요" + ((data.staff && data.staff.length === 0) ? " (운영진 0명)" : ""));
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   }
   function getCheers() {
+    if (serverState && Array.isArray(serverState.cheers)) return serverState.cheers;
     const ids = readJSON(KEY_CHEERS_IDX, []);
     return ids.map(id => readJSON("soccer:cheer:" + id, null)).filter(Boolean);
   }
@@ -1633,6 +1793,16 @@
     document.getElementById("staff-controls").style.display = isStaffMode ? "block" : "none";
     document.getElementById("staff-lock-badge").textContent = isStaffMode ? "권한 열림" : "스태프 전용";
 
+    const pinReq = !!(serverState && serverState.adminPinRequired);
+    const pinBox = document.getElementById("staff-pin-box");
+    const pinNote = document.getElementById("staff-pin-unset-note");
+    if (pinBox) pinBox.style.display = pinReq ? "block" : "none";
+    if (pinNote) pinNote.style.display = pinReq ? "none" : "block";
+    const pinEl = document.getElementById("staff-pin");
+    if (pinEl && document.activeElement !== pinEl) pinEl.value = adminPin();
+
+    renderSyncBadge();
+
     const resetBox = document.getElementById("reset-members-confirm");
     resetBox.innerHTML = "";
     if (isStaffMode && resetConfirmOpen) {
@@ -1648,21 +1818,13 @@
       emptyBtn.className = "btn danger";
       emptyBtn.id = "reset-empty-btn";
       emptyBtn.textContent = "전체 비우기 (0명)";
-      emptyBtn.addEventListener("click", () => {
-        resetMembers("empty");
-        render();
-        showToast("멤버 명단을 모두 비웠어요 (0명)");
-      });
+      emptyBtn.addEventListener("click", () => { resetMembers("empty"); });
       const sampleBtn = document.createElement("button");
       sampleBtn.type = "button";
       sampleBtn.className = "btn warm";
       sampleBtn.id = "reset-sample-btn";
       sampleBtn.textContent = "기본 샘플 복원";
-      sampleBtn.addEventListener("click", () => {
-        resetMembers("sample");
-        render();
-        showToast("기본 샘플 멤버 " + SAMPLE_MEMBERS.length + "명으로 복원했어요");
-      });
+      sampleBtn.addEventListener("click", () => { resetMembers("sample"); });
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "btn outline";
@@ -1725,14 +1887,17 @@
         b.className = "btn primary";
         b.type = "button";
         b.textContent = "+1 출석";
-        b.addEventListener("click", () => {
-          m.total += 1;
-          m.streak += 1;
-          m.status = "going";
-          m.statusWeek = weekISO;
-          saveMember(m);
-          render();
-          showToast(m.name + " 님 출석 기록 +1 완료!");
+        b.addEventListener("click", async () => {
+          if (actionBusy) return;
+          actionBusy = true;
+          b.disabled = true;
+          try {
+            const data = await apiPost("/api/manage", { action: "attendance.add", memberId: m.id, pin: adminPin() });
+            applyServerState(data);
+            render();
+            showToast(m.name + " 님 출석 기록 +1 완료!");
+          } catch (e) { handleActionError(e); }
+          finally { actionBusy = false; if (b) b.disabled = false; }
         });
         grp.appendChild(b);
 
@@ -1753,10 +1918,7 @@
           yes.id = "member-remove-yes";
           yes.textContent = "빼기";
           yes.addEventListener("click", () => {
-            pendingRemoveId = null;
             removeMember(m.id);
-            render();
-            showToast(m.name + " 님이 명단에서 빠졌어요");
           });
           const no = document.createElement("button");
           no.type = "button";
@@ -1819,55 +1981,52 @@
   function statusWord(status) {
     return status === "going" ? "참석" : (status === "maybe" ? "미정" : "불참");
   }
-  function setStatus(status) {
-    const weekISO = getNotice().dateISO;
+  function setRsvpBusy(on) {
+    ["btn-go", "btn-maybe", "btn-no"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = !!on;
+    });
+  }
+  async function setStatus(status) {
+    if (actionBusy) return;
     const directInput = document.getElementById("direct-name");
     const directName = normalizeMemberName(directInput ? directInput.value : "");
     const sel = document.getElementById("rsvp-member");
-    let m = null;
-    let created = false;
+    let payload = null;
     if (directName) {
-      m = findMemberByName(directName);
-      if (m) {
-        m.status = status;
-        m.statusWeek = weekISO;
-        saveMember(m);
-      } else {
-        const posSel = document.getElementById("direct-pos");
-        const pos = (posSel && posSel.value) ? posSel.value : "올라운드";
-        const rawIds = readJSON(KEY_MEMBERS_IDX, []);
-        const ids = Array.isArray(rawIds) ? rawIds : [];
-        const idBase = "m" + Date.now();
-        let id = idBase;
-        let dupNo = 1;
-        while (ids.indexOf(id) !== -1) id = idBase + "-" + (dupNo++);
-        ids.push(id);
-        writeJSON(KEY_MEMBERS_IDX, ids);
-        m = { id, name: directName, role: "멤버", pos, status, statusWeek: weekISO, total: 0, streak: 0, welcome: true, note: "" };
-        saveMember(m);
-        created = true;
-      }
+      const posSel = document.getElementById("direct-pos");
+      const pos = (posSel && posSel.value) ? posSel.value : "올라운드";
+      payload = { name: directName, pos, status };
     } else {
       const id = sel && !sel.disabled ? sel.value : "";
-      m = id ? readJSON("soccer:member:" + id, null) : null;
-      if (!m) {
+      if (!id) {
         showToast("이름을 입력하거나 멤버를 선택해 주세요");
         if (directInput) directInput.focus();
         return;
       }
-      m.status = status;
-      m.statusWeek = weekISO;
-      saveMember(m);
+      payload = { memberId: id, status };
     }
-    sessionStorage.setItem("soccer:myId", m.id);
-    if (directName) resetDirectInput();
-    render();
-    if (created) {
-      showToast(m.name + " 님이 명단에 새로 등록되고 '" + statusWord(status) + "'으로 체크됐어요 🌱");
-    } else if (directName) {
-      showToast(m.name + " 님 참석 상태가 '" + statusWord(status) + "'으로 저장됐어요");
-    } else {
-      showToast(m.name + " 님 참석 상태가 저장됐어요");
+    actionBusy = true;
+    setRsvpBusy(true);
+    try {
+      const data = await apiPost("/api/rsvp", payload);
+      applyServerState(data);
+      if (data.member) sessionStorage.setItem("soccer:myId", data.member.id);
+      if (directName) resetDirectInput();
+      render();
+      const name = data.member ? data.member.name : directName;
+      if (data.created) {
+        showToast(name + " 님이 명단에 새로 등록되고 '" + statusWord(status) + "'으로 체크됐어요 🌱");
+      } else if (directName) {
+        showToast(name + " 님 참석 상태가 '" + statusWord(status) + "'으로 저장됐어요");
+      } else {
+        showToast(name + " 님 참석 상태가 저장됐어요");
+      }
+    } catch (e) {
+      handleActionError(e);
+    } finally {
+      actionBusy = false;
+      setRsvpBusy(false);
     }
   }
   document.getElementById("btn-go").addEventListener("click", () => setStatus("going"));
@@ -1880,61 +2039,72 @@
     }
   });
 
-  document.getElementById("cheer-add").addEventListener("click", () => {
+  document.getElementById("cheer-add").addEventListener("click", async () => {
     const input = document.getElementById("cheer-input");
     const text = input.value.trim();
     if (!text) return;
+    if (actionBusy) return;
     const id = document.getElementById("rsvp-member").value;
-    const m = readJSON("soccer:member:" + id, null);
-    const author = m ? m.name : "멤버";
-    const cid = "c" + Date.now();
-    const ids = readJSON(KEY_CHEERS_IDX, []);
-    ids.push(cid);
-    writeJSON(KEY_CHEERS_IDX, ids);
-    writeJSON("soccer:cheer:" + cid, { id: cid, author, time: "방금", text });
-    input.value = "";
-    render();
-    showToast("따뜻한 한마디가 올라갔어요!");
+    const m = getMembers().find(x => x.id === id);
+    const directName = normalizeMemberName(document.getElementById("direct-name").value);
+    const author = directName || (m ? m.name : "멤버");
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/cheer", { author, text });
+      applyServerState(data);
+      input.value = "";
+      render();
+      showToast("따뜻한 한마디가 올라갔어요!");
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   });
 
-  document.getElementById("save-notice").addEventListener("click", () => {
+  document.getElementById("save-notice").addEventListener("click", async () => {
+    if (actionBusy) return;
     const dateInput = document.getElementById("edit-date").value.trim();
-    const todayISO = getKstTodayISO(new Date());
-    const next = getNextSaturdayDate(new Date());
-    const parsed = parseDateLabelToISO(dateInput, todayISO);
-    const useAuto = !parsed || parsed < todayISO; // 해석할 수 없거나 이미 지난 날짜는 이번 주 토요일로 자동 설정
-    const n = {
-      dateLabel: useAuto ? next.short : dateInput,
-      dateISO: useAuto ? next.iso : parsed,
-      dateManual: !useAuto,
-      time: document.getElementById("edit-time").value.trim() || "10:00 ~ 13:00",
-      place: document.getElementById("edit-place").value.trim() || DEFAULT_NOTICE.place,
+    const payload = {
+      action: "notice.save",
+      pin: adminPin(),
+      dateLabel: dateInput,
+      time: document.getElementById("edit-time").value.trim(),
+      place: document.getElementById("edit-place").value.trim(),
       gear: document.getElementById("edit-gear").value.trim(),
       warmMsg: document.getElementById("edit-warm").value.trim(),
       balance: Number(document.getElementById("edit-balance").value || 0)
     };
-    writeJSON(KEY_NOTICE, n);
-    render();
-    showToast(useAuto && dateInput && dateInput !== next.short ? "지난 날짜·알 수 없는 날짜라 이번 주 토요일(" + next.short + ")로 자동 설정했어요" : "이번 주 공지가 저장됐어요");
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/manage", payload);
+      applyServerState(data);
+      render();
+      showToast(data.autoAdjusted && dateInput
+        ? "지난 날짜·알 수 없는 날짜라 이번 주 토요일(" + data.notice.dateLabel + ")로 자동 설정했어요"
+        : "이번 주 공지가 저장됐어요");
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   });
 
-  document.getElementById("add-member-btn").addEventListener("click", () => {
-    const name = document.getElementById("new-name").value.trim();
+  document.getElementById("add-member-btn").addEventListener("click", async () => {
+    if (actionBusy) return;
+    const nameEl = document.getElementById("new-name");
+    const name = nameEl.value.trim();
     if (!name) return;
     const pos = document.getElementById("new-pos").value;
-    const note = document.getElementById("new-note").value.trim() || "반갑습니다! 함께 즐겁게 뛰어요";
-    const id = "m" + Date.now();
-    const ids = readJSON(KEY_MEMBERS_IDX, []);
-    ids.push(id);
-    writeJSON(KEY_MEMBERS_IDX, ids);
-    saveMember({ id, name, role: "새가족", pos, status: "going", statusWeek: getNotice().dateISO, total: 1, streak: 1, welcome: true, note });
-    document.getElementById("new-name").value = "";
-    document.getElementById("new-note").value = "";
-    render();
-    showToast(name + " 님이 등록됐어요 🌱");
+    const note = document.getElementById("new-note").value.trim();
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/manage", { action: "member.add", pin: adminPin(), name, pos, note });
+      applyServerState(data);
+      nameEl.value = "";
+      document.getElementById("new-note").value = "";
+      render();
+      showToast(name + " 님이 등록됐어요 🌱");
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   });
 
-  document.getElementById("add-staff-btn").addEventListener("click", () => {
+  document.getElementById("add-staff-btn").addEventListener("click", async () => {
+    if (actionBusy) return;
     const nameEl = document.getElementById("new-staff-name");
     const roleEl = document.getElementById("new-staff-role");
     const name = nameEl.value.trim();
@@ -1944,17 +2114,16 @@
       nameEl.focus();
       return;
     }
-    const list = getStaff().slice();
-    if (list.some(s => s.name === name)) {
-      showToast(name + " 님은 이미 운영진이에요");
-      return;
-    }
-    list.push({ id: "s" + Date.now(), name, role });
-    saveStaff(list);
-    nameEl.value = "";
-    roleEl.value = "";
-    render();
-    showToast(name + " 님을 운영진으로 추가했어요");
+    actionBusy = true;
+    try {
+      const data = await apiPost("/api/manage", { action: "staff.add", pin: adminPin(), name, role });
+      applyServerState(data);
+      nameEl.value = "";
+      roleEl.value = "";
+      render();
+      showToast(name + " 님을 운영진으로 추가했어요");
+    } catch (e) { handleActionError(e); }
+    finally { actionBusy = false; }
   });
 
   document.getElementById("reset-members-btn").addEventListener("click", () => {
@@ -1965,7 +2134,7 @@
   // Album interactions
   function getCurrentAuthor() {
     const id = document.getElementById("rsvp-member").value || sessionStorage.getItem("soccer:myId");
-    const m = readJSON("soccer:member:" + id, null);
+    const m = getMembers().find(x => x.id === id);
     return m ? m.name : "멤버";
   }
 
@@ -2111,17 +2280,41 @@
     if (e.target.id === "lightbox") e.target.classList.remove("open");
   });
 
-  function refreshWeekIfNeeded() {
-    const before = readJSON(KEY_NOTICE, null);
-    const beforeISO = before && before.dateISO;
-    const after = ensureNoticeDate();
-    if (!before || beforeISO !== after.dateISO) render();
+  function refreshFromServerIfVisible() {
+    if (document.hidden || actionBusy) return;
+    const ae = document.activeElement;
+    const tag = ae && ae.tagName ? ae.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    loadState({ silent: true });
   }
-  window.addEventListener("focus", refreshWeekIfNeeded);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshWeekIfNeeded(); });
+  window.addEventListener("focus", refreshFromServerIfVisible);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshFromServerIfVisible(); });
+
+  document.getElementById("refresh-btn").addEventListener("click", async () => {
+    const btn = document.getElementById("refresh-btn");
+    btn.disabled = true;
+    const before = btn.textContent;
+    btn.textContent = "불러오는 중…";
+    const ok = await loadState();
+    btn.disabled = false;
+    btn.textContent = before;
+    if (ok) showToast("최신 상태를 불러왔어요");
+  });
+
+  const staffPinEl = document.getElementById("staff-pin");
+  if (staffPinEl) {
+    staffPinEl.addEventListener("input", () => {
+      sessionStorage.setItem("soccer:pin", staffPinEl.value || "");
+    });
+  }
+
+  // 다른 사람이 바꾼 참석·응원을 주기적으로 받아 온다(입력 중이거나 스태프 편집 중이면 건너뜀).
+  setInterval(maybeAutoRefresh, 45000);
 
   seedIfNeeded();
+  renderSyncBadge();
   render();
+  loadState();
 })();
 </script>
 </body>
