@@ -282,9 +282,9 @@ function readBody(req, limit = 8192) {
   });
 }
 
-async function parseBodyOr400(req, res) {
+async function parseBodyOr400(req, res, opts = {}) {
   try {
-    const body = await readBody(req);
+    const body = await readBody(req, opts.limit || 8192);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       json(res, 400, { ok: false, error: 'INVALID_BODY', message: '요청 형식이 올바르지 않아요.' });
       return null;
@@ -295,7 +295,7 @@ async function parseBodyOr400(req, res) {
     json(res, tooLarge ? 413 : 400, {
       ok: false,
       error: tooLarge ? 'BODY_TOO_LARGE' : 'INVALID_JSON',
-      message: tooLarge ? '요청 내용이 너무 길어요.' : '요청 형식을 읽을 수 없어요.'
+      message: tooLarge ? (opts.tooLargeMessage || '요청 내용이 너무 길어요.') : '요청 형식을 읽을 수 없어요.'
     });
     return null;
   }
