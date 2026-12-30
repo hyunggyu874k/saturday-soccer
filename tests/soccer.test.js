@@ -219,7 +219,7 @@ test('POST /api/rsvp — 이름·포지션 길이 제한과 잘못된 포지션 
   assert.equal(r.data.member.pos, '올라운드');
 });
 
-test('POST /api/cheer — 응원 추가, HTML 태그 제거, 200자 제한', async () => {
+test('POST /api/cheer — 응원 추가, HTML 태그 제거, 200자 제한, 작성자 이름 필수', async () => {
   const r = await call('cheer', { body: { author: '정형규', text: '<script>alert(1)</script>오늘도 안전하게 뛰어요!' } });
   assert.equal(r.status, 200);
   assert.equal(r.data.cheer.author, '정형규');
@@ -227,12 +227,22 @@ test('POST /api/cheer — 응원 추가, HTML 태그 제거, 200자 제한', asy
   assert.equal(r.data.cheers.length, 1);
   assert.match(r.data.cheer.time, /^\d{1,2}\/\d{1,2} \d{2}:\d{2}$/);
 
-  const long = await call('cheer', { body: { text: '응'.repeat(400) } });
+  const long = await call('cheer', { body: { author: '정형규', text: '응'.repeat(400) } });
   assert.equal(long.status, 200);
   assert.equal(long.data.cheer.text.length, 200);
-  assert.equal(long.data.cheer.author, '멤버');
+  assert.equal(long.data.cheer.author, '정형규');
+  assert.equal(long.data.cheers.length, 2);
 
-  const empty = await call('cheer', { body: { text: '   ' } });
+  // 작성자 이름이 없거나 공백만 있으면 400을 돌려주고, 기분 이름(멤버·정형규)으로 대신 올리지 않는다.
+  const noAuthor = await call('cheer', { body: { text: '작성자 없이 올리기' } });
+  assert.equal(noAuthor.status, 400);
+  assert.equal(noAuthor.data.error, 'AUTHOR_REQUIRED');
+  const blankAuthor = await call('cheer', { body: { author: '   ', text: '공백 작성자' } });
+  assert.equal(blankAuthor.status, 400);
+  assert.equal(blankAuthor.data.error, 'AUTHOR_REQUIRED');
+  assert.equal(db.soccer_cheers.length, 2);
+
+  const empty = await call('cheer', { body: { author: '정형규', text: '   ' } });
   assert.equal(empty.status, 400);
 });
 

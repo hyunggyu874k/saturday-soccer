@@ -61,7 +61,7 @@
 - `api/_soccer.js` — 한국 시간 날짜 계산, 입력 정리(XSS-safe), 상태 변환, 관리자 PIN 검증
 - `GET /api/state` — `{ ok, serverTime, todayISO, autoDate, notice, members, staff, cheers, adminPinRequired, dbConfigured }`, `Cache-Control: no-store`
 - `POST /api/rsvp` — `{ status: 'going'|'maybe'|'no', name?, pos?, memberId? }` → 중복 이름이면 기존 멤버 갱신, 없으면 신규 등록. 응답에 `created`, `member`, 최신 `state` 포함
-- `POST /api/cheer` — `{ text, author? }` → 응원 한마디 추가(200자 제한). 응답에 `cheer`, 최신 `state`
+- `POST /api/cheer` — `{ text, author }` → 응원 한마디 추가(내용 200자·작성자 이름 30자 제한, `author`가 비어 있으면 400 `AUTHOR_REQUIRED`). 작성자는 참석 선택값이 아니라 글쓴이가 직접 입력한 이름을 씁니다. 응답에 `cheer`, 최신 `state`
 - `POST /api/manage` — `{ action, pin?, ... }`
   - `notice.save` `{ dateLabel, time, place, gear, warmMsg, balance }` (지난·알 수 없는 날짜는 다가오는 토요일로 자동 설정, `autoAdjusted` 반환)
   - `attendance.add` `{ memberId }` (누적·연속 +1, 이번 주 참석 확정)

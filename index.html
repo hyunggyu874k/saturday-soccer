@@ -318,6 +318,41 @@
   .staff-add-box.open { display: block; }
 
   /* Cheers */
+  .cheer-composer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    min-width: 0;
+  }
+  .cheer-author-label {
+    display: block;
+    margin: 0 0 5px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .cheer-author-label .cheer-req { color: var(--warm); }
+  .cheer-author-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .cheer-composer .input-row { min-width: 0; }
+  .cheer-composer .input-row .input { min-height: 44px; }
+  .cheer-composer .btn { min-height: 44px; padding-left: 16px; padding-right: 16px; }
+  .cheer-warn {
+    display: none;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--danger);
+  }
+  .cheer-warn.show { display: block; }
+  .cheer-author-input.invalid,
+  .cheer-composer .input.invalid { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(198, 75, 75, 0.18); }
   .cheer-item {
     padding: 9px 11px;
     background: var(--surface-soft);
@@ -712,9 +747,14 @@
         <span class="badge sky" id="cheer-count">0개</span>
       </div>
       <div id="cheer-list"></div>
-      <div class="input-row">
-        <input class="input" id="cheer-input" type="text" placeholder="따뜻한 인사, 간식 소식, 기도제목을 남겨 보세요">
-        <button class="btn primary" id="cheer-add" type="button">올리기</button>
+      <div class="cheer-composer">
+        <label class="cheer-author-label" for="cheer-author">작성자 이름 <span class="cheer-req">(필수)</span></label>
+        <input class="input cheer-author-input" id="cheer-author" type="text" placeholder="이 글을 올리는 사람의 이름 (예: 홍길동)" autocomplete="off" autocapitalize="words" maxlength="20" enterkeyhint="next">
+        <div class="input-row">
+          <input class="input" id="cheer-input" type="text" placeholder="따뜻한 인사, 간식 소식, 기도제목을 남겨 보세요" maxlength="200" enterkeyhint="done">
+          <button class="btn primary" id="cheer-add" type="button">올리기</button>
+        </div>
+        <div class="cheer-warn" id="cheer-warn" role="alert" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -2039,18 +2079,49 @@
     }
   });
 
+  // ☕ 따뜻한 한마디 — 작성자는 참석 선택값이 아니라 이 카드의 [작성자 이름] 칸에 직접 적은 이름을 쓴다.
+  // 이름은 이 기기(브라우저)에만 기억하고, 처음에는 비워 둔다(다른 사람 이름으로 자동 채우지 않음).
+  const CHEER_AUTHOR_KEY = "soccer:cheerAuthor";
+  const cheerAuthorEl = document.getElementById("cheer-author");
+  const cheerWarnEl = document.getElementById("cheer-warn");
+  try {
+    const savedCheerAuthor = localStorage.getItem(CHEER_AUTHOR_KEY) || "";
+    if (savedCheerAuthor) cheerAuthorEl.value = savedCheerAuthor;
+  } catch (e) {}
+  function setCheerWarn(msg, targetEl) {
+    if (cheerWarnEl) {
+      cheerWarnEl.textContent = msg || "";
+      cheerWarnEl.classList.toggle("show", !!msg);
+    }
+    cheerAuthorEl.classList.toggle("invalid", !!msg && targetEl === cheerAuthorEl);
+    const cheerInputEl = document.getElementById("cheer-input");
+    if (cheerInputEl) cheerInputEl.classList.toggle("invalid", !!msg && targetEl === cheerInputEl);
+    if (msg) showToast(msg);
+    if (targetEl && typeof targetEl.focus === "function") targetEl.focus();
+  }
+  cheerAuthorEl.addEventListener("input", () => {
+    try { localStorage.setItem(CHEER_AUTHOR_KEY, cheerAuthorEl.value.trim()); } catch (e) {}
+    if (cheerWarnEl && cheerWarnEl.classList.contains("show")) setCheerWarn("");
+  });
+  document.getElementById("cheer-input").addEventListener("input", () => {
+    if (cheerWarnEl && cheerWarnEl.classList.contains("show")) setCheerWarn("");
+  });
+  document.getElementById("cheer-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("cheer-add").click(); }
+  });
+
   document.getElementById("cheer-add").addEventListener("click", async () => {
     const input = document.getElementById("cheer-input");
+    const author = cheerAuthorEl.value.trim();
     const text = input.value.trim();
-    if (!text) return;
+    if (!author) { setCheerWarn("작성자 이름을 먼저 입력해 주세요!", cheerAuthorEl); return; }
+    if (!text) { setCheerWarn("따뜻한 한마디 내용을 입력해 주세요!", input); return; }
     if (actionBusy) return;
-    const id = document.getElementById("rsvp-member").value;
-    const m = getMembers().find(x => x.id === id);
-    const directName = normalizeMemberName(document.getElementById("direct-name").value);
-    const author = directName || (m ? m.name : "멤버");
     actionBusy = true;
     try {
       const data = await apiPost("/api/cheer", { author, text });
+      try { localStorage.setItem(CHEER_AUTHOR_KEY, author); } catch (e) {}
+      setCheerWarn("");
       applyServerState(data);
       input.value = "";
       render();
